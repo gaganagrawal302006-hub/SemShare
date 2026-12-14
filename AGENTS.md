@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Resource prototype
+- Keep resource workflows frontend-only with mock in-memory state until real storage and permissions are requested; this follows the prototype scope.
+- Keep resource types, academic taxonomy options, and demo fixtures in `src/lib/resource-data.ts`; this separates resource data from route UI.
