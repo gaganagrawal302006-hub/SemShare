@@ -82,13 +82,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "SemShare — Resources for your curriculum" },
-      { name: "description", content: "Find and share course resources organized around your curriculum." },
+      {
+        name: "description",
+        content: "Find and share course resources organized around your curriculum.",
+      },
       { name: "author", content: "SemShare" },
       { property: "og:title", content: "SemShare — Resources for your curriculum" },
-      { property: "og:description", content: "Find and share course resources organized around your curriculum." },
+      {
+        property: "og:description",
+        content: "Find and share course resources organized around your curriculum.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
