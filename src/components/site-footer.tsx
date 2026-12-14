@@ -2,11 +2,12 @@ import { Link } from "@tanstack/react-router";
 
 import { SiteBrand } from "@/components/site-brand";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 const FOOTER_LINKS = [
   { label: "Discover", hash: "discover" },
   { label: "Resource categories", hash: "categories" },
-  { label: "Demo library", hash: "library" },
+  { label: "Resource library", hash: "library" },
   { label: "Contributor recognition", hash: "recognition" },
 ] as const;
 
@@ -51,7 +52,11 @@ export function SiteFooter() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {CURRENT_YEAR} SemShare. Early prototype build.</p>
-          <p>Demo data only — no database, accounts or file storage connected yet.</p>
+          <p>
+            {isSupabaseConfigured
+              ? "Student accounts and the resource library are backed by Supabase."
+              : "Prototype build — sample data only, no database or student accounts connected yet."}
+          </p>
         </div>
       </div>
     </footer>

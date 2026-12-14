@@ -9,20 +9,16 @@ import {
   UserX,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { DemoDataNotice } from "@/components/demo-data-notice";
 import { ResourceCard } from "@/components/resource-card";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  DEMO_PROFILE,
-  DEMO_RESOURCES,
-  RESOURCE_TYPES,
-  type ResourceType,
-} from "@/lib/resource-data";
-import { DEFAULT_BROWSE_SEARCH, getPublishedResources, sortResources } from "@/lib/resource-query";
+import { DEMO_PROFILE, RESOURCE_TYPES, type ResourceType } from "@/lib/resource-data";
+import { DEFAULT_BROWSE_SEARCH, sortResources } from "@/lib/resource-query";
+import { usePublishedResources } from "@/lib/resource-queries";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({
@@ -44,14 +40,7 @@ export const Route = createFileRoute("/_app/")({
   component: HomePage,
 });
 
-// Only published resources are discoverable; drafts, unpublished entries and
-// items under review stay out of the public library.
-const PUBLISHED_RESOURCES = getPublishedResources(DEMO_RESOURCES);
-
-// A short preview for the homepage; the full, filterable list lives on /browse.
-const FEATURED_RESOURCES = sortResources(PUBLISHED_RESOURCES, "helpful").slice(0, 3);
-
-const TYPE_COUNTS: Record<ResourceType, number> = {
+const EMPTY_TYPE_COUNTS: Record<ResourceType, number> = {
   Notes: 0,
   PYQ: 0,
   Assignment: 0,
@@ -60,8 +49,12 @@ const TYPE_COUNTS: Record<ResourceType, number> = {
   Other: 0,
 };
 
-for (const resource of PUBLISHED_RESOURCES) {
-  TYPE_COUNTS[resource.type] += 1;
+function countByType(resources: { type: ResourceType }[]): Record<ResourceType, number> {
+  const counts = { ...EMPTY_TYPE_COUNTS };
+  for (const resource of resources) {
+    counts[resource.type] += 1;
+  }
+  return counts;
 }
 
 const PROFILE_STEPS: Array<{ label: string; value: string }> = [
@@ -119,6 +112,14 @@ const EXAMPLE_COHORTS = [
 function HomePage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+
+  const { resources: publishedResources, source } = usePublishedResources();
+  const typeCounts = useMemo(() => countByType(publishedResources), [publishedResources]);
+  // A short preview for the homepage; the full, filterable list lives on /browse.
+  const featuredResources = useMemo(
+    () => sortResources(publishedResources, "helpful").slice(0, 3),
+    [publishedResources],
+  );
 
   const goToBrowse = (search: typeof DEFAULT_BROWSE_SEARCH) => {
     navigate({ to: "/browse", search });
@@ -185,7 +186,7 @@ function HomePage() {
               ))}
             </div>
 
-            <DemoDataNotice className="mt-6" />
+            <DemoDataNotice className="mt-6" source={source} />
           </div>
 
           <div className="rounded-xl border bg-card p-5 shadow-sm">
@@ -227,8 +228,7 @@ function HomePage() {
             Every kind of material a semester needs
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Pick a category to open the browse page filtered to it. Counts are from the sample data
-            set, not from real students.
+            Pick a category to open the browse page filtered to it.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -244,7 +244,7 @@ function HomePage() {
                 </span>
                 <span className="mt-3 block text-sm font-semibold text-foreground">{type}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  {TYPE_COUNTS[type]} demo {TYPE_COUNTS[type] === 1 ? "resource" : "resources"}
+                  {typeCounts[type]} {typeCounts[type] === 1 ? "resource" : "resources"}
                 </span>
               </Link>
             ))}
@@ -258,11 +258,12 @@ function HomePage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Library</p>
               <h2 className="font-display mt-1 text-2xl text-foreground sm:text-3xl">
-                Popular in the demo library
+                Popular in the library
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {PUBLISHED_RESOURCES.length} published demo resources · showing the top{" "}
-                {FEATURED_RESOURCES.length} by helpful votes
+                {publishedResources.length} published{" "}
+                {publishedResources.length === 1 ? "resource" : "resources"} · showing the top{" "}
+                {featuredResources.length} by helpful votes
               </p>
             </div>
 
@@ -275,7 +276,7 @@ function HomePage() {
           </div>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {FEATURED_RESOURCES.map((resource) => (
+            {featuredResources.map((resource) => (
               <ResourceCard key={resource.id} resource={resource} />
             ))}
           </div>

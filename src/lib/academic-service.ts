@@ -1,0 +1,131 @@
+import { getSupabaseClient } from "./supabase";
+
+/**
+ * Reads the academic reference tables so a student can point their profile at
+ * the right university, college, course, branch, batch and semester.
+ *
+ * Every call resolves to an empty list when the project is not configured or a
+ * request fails, so the UI degrades to a readable (if empty) selector instead
+ * of crashing.
+ */
+
+export interface AcademicOption {
+  id: string;
+  label: string;
+}
+
+interface NamedRow {
+  id: string;
+  name: string | null;
+}
+
+interface LabelledRow {
+  id: string;
+  label: string | null;
+}
+
+async function run<T>(
+  scope: string,
+  query: () => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return [];
+  }
+
+  try {
+    const { data, error } = await query();
+    if (error) {
+      console.warn(`[SemShare] Could not load ${scope}.`, error);
+      return [];
+    }
+    return data ?? [];
+  } catch (error) {
+    console.warn(`[SemShare] Could not load ${scope}.`, error);
+    return [];
+  }
+}
+
+function toNamedOptions(rows: NamedRow[]): AcademicOption[] {
+  return rows
+    .filter((row) => Boolean(row.name))
+    .map((row) => ({ id: row.id, label: row.name as string }));
+}
+
+function toLabelledOptions(rows: LabelledRow[]): AcademicOption[] {
+  return rows
+    .filter((row) => Boolean(row.label))
+    .map((row) => ({ id: row.id, label: row.label as string }));
+}
+
+export async function fetchUniversities(): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return [];
+  }
+  const rows = await run<NamedRow>("universities", () =>
+    client.from("universities").select("id, name").order("name"),
+  );
+  return toNamedOptions(rows);
+}
+
+export function fetchColleges(universityId: string): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client || !universityId) {
+    return Promise.resolve([]);
+  }
+  return run<NamedRow>("colleges", () =>
+    client.from("colleges").select("id, name").eq("university_id", universityId).order("name"),
+  ).then(toNamedOptions);
+}
+
+export function fetchCourses(collegeId: string): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client || !collegeId) {
+    return Promise.resolve([]);
+  }
+  return run<NamedRow>("courses", () =>
+    client.from("courses").select("id, name").eq("college_id", collegeId).order("name"),
+  ).then(toNamedOptions);
+}
+
+export function fetchBranches(courseId: string): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client || !courseId) {
+    return Promise.resolve([]);
+  }
+  return run<NamedRow>("branches", () =>
+    client.from("branches").select("id, name").eq("course_id", courseId).order("name"),
+  ).then(toNamedOptions);
+}
+
+/** Admission batches for a branch, reached through that branch's schemes. */
+export async function fetchBatches(branchId: string): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client || !branchId) {
+    return [];
+  }
+
+  const schemes = await run<{ id: string }>("schemes", () =>
+    client.from("schemes").select("id").eq("branch_id", branchId),
+  );
+  const schemeIds = schemes.map((scheme) => scheme.id);
+  if (schemeIds.length === 0) {
+    return [];
+  }
+
+  const rows = await run<LabelledRow>("admission batches", () =>
+    client.from("admission_batches").select("id, label").in("scheme_id", schemeIds).order("label"),
+  );
+  return toLabelledOptions(rows);
+}
+
+export function fetchSemesters(): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return Promise.resolve([]);
+  }
+  return run<LabelledRow>("semesters", () =>
+    client.from("semesters").select("id, label").order("number"),
+  ).then(toLabelledOptions);
+}

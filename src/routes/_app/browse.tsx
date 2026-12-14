@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DEMO_RESOURCES, RESOURCE_TYPES } from "@/lib/resource-data";
+import { RESOURCE_TYPES } from "@/lib/resource-data";
 import {
   ACADEMIC_FILTER_FIELDS,
   DEFAULT_BROWSE_SEARCH,
@@ -23,10 +23,10 @@ import {
   type SortKey,
   distinctValues,
   filterResources,
-  getPublishedResources,
   parseBrowseSearch,
   sortResources,
 } from "@/lib/resource-query";
+import { usePublishedResources } from "@/lib/resource-queries";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/browse")({
@@ -43,15 +43,12 @@ export const Route = createFileRoute("/_app/browse")({
       {
         property: "og:description",
         content:
-          "Filter the SemShare demo library by resource type and academic context, then open any resource for full details.",
+          "Filter the SemShare library by resource type and academic context, then open any resource for full details.",
       },
     ],
   }),
   component: BrowsePage,
 });
-
-// Only published resources are discoverable in the public library.
-const PUBLISHED_RESOURCES = getPublishedResources(DEMO_RESOURCES);
 
 const ACADEMIC_FIELD_LABELS: Record<AcademicFilterField, string> = {
   university: "University",
@@ -74,6 +71,10 @@ const ANY_VALUE = "any";
 function BrowsePage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+
+  // Only published resources are discoverable in the public library; the hook
+  // also reports whether the rows came from the database or the demo set.
+  const { resources: publishedResources, source } = usePublishedResources();
 
   const updateSearch = (patch: Partial<BrowseSearch>) => {
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
@@ -102,7 +103,7 @@ function BrowsePage() {
 
   const academicOptions = useMemo(() => {
     const options = {} as Record<AcademicFilterField, string[]>;
-    let pool = PUBLISHED_RESOURCES;
+    let pool = publishedResources;
 
     for (const field of ACADEMIC_FILTER_FIELDS) {
       options[field] = distinctValues(pool, field);
@@ -113,11 +114,11 @@ function BrowsePage() {
     }
 
     return options;
-  }, [search]);
+  }, [publishedResources, search]);
 
   const results = useMemo(
-    () => sortResources(filterResources(PUBLISHED_RESOURCES, search), search.sort),
-    [search],
+    () => sortResources(filterResources(publishedResources, search), search.sort),
+    [publishedResources, search],
   );
 
   const activeFilters: Array<{ key: string; label: string; onClear: () => void }> = [];
@@ -158,7 +159,7 @@ function BrowsePage() {
           and academic context. Only published resources appear here.
         </p>
 
-        <DemoDataNotice className="mt-4" />
+        <DemoDataNotice className="mt-4" source={source} />
 
         <div className="mt-6">
           <label htmlFor="browse-search" className="sr-only">
@@ -280,7 +281,7 @@ function BrowsePage() {
 
         <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-            {results.length} of {PUBLISHED_RESOURCES.length} published demo resources
+            {results.length} of {publishedResources.length} published resources
           </p>
 
           <div className="flex items-center gap-2">
@@ -310,8 +311,8 @@ function BrowsePage() {
             <Frown className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
             <h2 className="font-display mt-3 text-lg text-foreground">No resources match</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              The demo library only holds a few published entries. Try a different keyword or relax
-              a filter, then reset everything to start again.
+              Nothing in the library matches yet. Try a different keyword or relax a filter, then
+              reset everything to start again.
             </p>
             <Button variant="outline" className="mt-4" onClick={resetAll}>
               <RotateCcw className="size-4" />

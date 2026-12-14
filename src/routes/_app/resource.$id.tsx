@@ -17,8 +17,11 @@ import { DemoDataNotice } from "@/components/demo-data-notice";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DEMO_RESOURCES, type Resource } from "@/lib/resource-data";
 import { DEFAULT_BROWSE_SEARCH, getPublishedResourceById } from "@/lib/resource-query";
+import { usePublishedResource } from "@/lib/resource-queries";
+import type { ResourceSource } from "@/lib/resources-service";
 
 export const Route = createFileRoute("/_app/resource/$id")({
   head: ({ params }) => {
@@ -42,13 +45,34 @@ export const Route = createFileRoute("/_app/resource/$id")({
 
 function ResourceDetailPage() {
   const { id } = Route.useParams();
-  const resource = getPublishedResourceById(DEMO_RESOURCES, id);
+  const { resource, source, isPending } = usePublishedResource(id);
 
   if (!resource) {
-    return <ResourceNotFound />;
+    // The bundled demo ids render immediately; a database id shows a loading
+    // state while the row is fetched rather than a premature "not found".
+    return isPending ? <ResourceDetailLoading /> : <ResourceNotFound />;
   }
 
-  return <ResourceDetail resource={resource} />;
+  return <ResourceDetail resource={resource} source={source} />;
+}
+
+function ResourceDetailLoading() {
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <Skeleton className="h-5 w-32" />
+        <div className="mt-6 space-y-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-5 w-full max-w-2xl" />
+        </div>
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <Skeleton className="h-56 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function ResourceNotFound() {
@@ -72,7 +96,13 @@ function ResourceNotFound() {
   );
 }
 
-function ResourceDetail({ resource }: { resource: Resource }) {
+function ResourceDetail({
+  resource,
+  source,
+}: {
+  resource: Resource;
+  source: ResourceSource | undefined;
+}) {
   const academicRows = [
     { label: "University", value: resource.university },
     { label: "College", value: resource.college },
@@ -275,7 +305,7 @@ function ResourceDetail({ resource }: { resource: Resource }) {
               </p>
             </div>
 
-            <DemoDataNotice />
+            <DemoDataNotice source={source} />
           </aside>
         </div>
       </div>
