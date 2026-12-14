@@ -30,10 +30,10 @@ See section 5 for what is blocked while it is paused.
 ## 2. Git state
 
 - **Branch:** `main` (tracks `origin/main`)
-- **Latest commit before this handoff:** `12ec0e0` — "feat: add browse page and resource detail pages"
-  (this was the previously pushed Phase 2 commit)
-- This handoff is committed as a new checkpoint on top of `12ec0e0` (see the commit history for
-  the exact hash, message: `chore: secure and checkpoint Phase 3 preparation`).
+- **Recent commits (newest first):**
+  - `19ea870` — "feat: add personal account experience (dashboard, settings, account menu)"
+  - `cf59570` — "chore: secure and checkpoint Phase 3 preparation"
+  - `12ec0e0` — "feat: add browse page and resource detail pages" (previously pushed Phase 2 commit)
 
 ---
 
@@ -56,6 +56,27 @@ See section 5 for what is blocked while it is paused.
 - `/resource/$id` detail page showing metadata, academic context and contributor info, with a
   "Resource not available" state for unknown or unpublished ids.
 - Homepage search and category chips deep-link into `/browse`.
+
+### Phase 3 — Account experience (complete, frontend-side)
+
+Added in commit `19ea870`, built on the Phase 3 auth/profile foundation:
+
+- **Navbar account menu** (`src/components/site-header.tsx`): signed-in users get My Dashboard,
+  My Profile, Account Settings and Sign out; signed-out users get Sign in and Create account. Both
+  the desktop dropdown and the mobile sheet carry the same links.
+- **`/dashboard`** (`src/routes/_app/dashboard.tsx`): welcome + display name, profile summary with
+  email, academic information (university, college, course, branch, admission batch, semester),
+  student-verification badge, contribution counts grouped by status, recently contributed
+  resources, and quick links. Only the signed-in user's own data is shown.
+- **`/settings`** (`src/routes/_app/settings.tsx`): account email, "send password reset link",
+  profile/account shortcuts, sign out, and a separated Danger Zone.
+- **Account deletion (interface only):** the Danger Zone explains the consequences, requires typing
+  `DELETE` and re-entering the password (real reauthentication via Supabase Auth), then states that
+  deletion is **unavailable** until a secure server-side operation exists. No deletion is performed
+  and no service key is used in the browser.
+- **Shared UI:** `src/components/account-page.tsx` (auth gating + page shell) and
+  `src/components/verification-badge.tsx` (read-only status badge). `src/routes/_app/profile.tsx`
+  was refactored onto these shared pieces.
 
 ---
 
@@ -128,18 +149,17 @@ exercised against a live database:
 - **`package-lock.json`** is present and untracked. This project uses Bun; the npm lockfile is
   believed to be accidental and is deliberately **not** committed. Confirm before deleting.
 
-**Previously requested account features — NOT implemented (verified absent):**
+**Account features — status:**
 
-- `/dashboard` personal dashboard — **does not exist.**
-- `/settings` account settings — **does not exist.**
-- Secure account deletion — **does not exist.**
-
-**Previously requested account feature — IMPLEMENTED (verified in code):**
-
-- Navbar profile dropdown — implemented as `AccountMenu` in `src/components/site-header.tsx`
-  (avatar + name, link to `/profile`, sign out). It renders only when a Supabase project is
-  configured, so it is not visible in the current demo build; it has not been click-tested against
-  a live session.
+- Navbar account menu — **implemented** (`AccountMenu` in `src/components/site-header.tsx`):
+  avatar + name with My Dashboard, My Profile, Account Settings and Sign out; signed-out users see
+  Sign in / Create account. The menu only renders when a Supabase project is configured, so it is
+  not visible in the current demo build, and it has not been click-tested against a live session.
+- `/dashboard` personal dashboard — **implemented** (`src/routes/_app/dashboard.tsx`).
+- `/settings` account settings — **implemented** (`src/routes/_app/settings.tsx`).
+- Secure account deletion — **not implemented.** The Danger Zone interface exists and performs real
+  reauthentication, but it performs no deletion: a secure server-side operation is still required,
+  so the delete action is deliberately disabled.
 
 ---
 
@@ -194,8 +214,9 @@ to the browser.
 2. Configure `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and run through sign-up, sign-in,
    confirmation, password reset and profile editing against the live project.
 3. Decide whether resource publishing needs a `pending_review` moderation gate before going public.
-4. Implement the not-yet-built account features when scoped: `/dashboard`, `/settings`, and a secure
-   account-deletion flow.
+4. Implement secure account deletion: add a trusted server-side operation (e.g. an Edge Function
+   that uses the service key) and wire the existing Danger Zone UI to it once the backend is
+   restored. The `/dashboard` and `/settings` interfaces are already built.
 5. Build the student-verification review workflow (service-role/admin driven).
 6. Add file storage (upload/download/preview) and the ratings/votes model if still in scope.
 
