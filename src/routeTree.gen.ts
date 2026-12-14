@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppBrowseRouteImport } from './routes/_app/browse'
+import { Route as AppResourceIdRouteImport } from './routes/_app/resource.$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -21,24 +23,40 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBrowseRoute = AppBrowseRouteImport.update({
+  id: '/browse',
+  path: '/browse',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResourceIdRoute = AppResourceIdRouteImport.update({
+  id: '/resource/$id',
+  path: '/resource/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/browse': typeof AppBrowseRoute
+  '/resource/$id': typeof AppResourceIdRoute
 }
 export interface FileRoutesByTo {
+  '/browse': typeof AppBrowseRoute
   '/': typeof AppIndexRoute
+  '/resource/$id': typeof AppResourceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/browse': typeof AppBrowseRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/resource/$id': typeof AppResourceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/browse' | '/resource/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/_app' | '/_app/'
+  to: '/browse' | '/' | '/resource/$id'
+  id: '__root__' | '/_app' | '/_app/browse' | '/_app/' | '/_app/resource/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -61,15 +79,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/browse': {
+      id: '/_app/browse'
+      path: '/browse'
+      fullPath: '/browse'
+      preLoaderRoute: typeof AppBrowseRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/resource/$id': {
+      id: '/_app/resource/$id'
+      path: '/resource/$id'
+      fullPath: '/resource/$id'
+      preLoaderRoute: typeof AppResourceIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppBrowseRoute: typeof AppBrowseRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppResourceIdRoute: typeof AppResourceIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppBrowseRoute: AppBrowseRoute,
   AppIndexRoute: AppIndexRoute,
+  AppResourceIdRoute: AppResourceIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

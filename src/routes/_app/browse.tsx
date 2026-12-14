@@ -1,0 +1,331 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Frown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { useMemo } from "react";
+
+import { DemoDataNotice } from "@/components/demo-data-notice";
+import { ResourceCard } from "@/components/resource-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DEMO_RESOURCES, RESOURCE_TYPES } from "@/lib/resource-data";
+import {
+  ACADEMIC_FILTER_FIELDS,
+  DEFAULT_BROWSE_SEARCH,
+  type AcademicFilterField,
+  type BrowseSearch,
+  type ResourceFilter,
+  type SortKey,
+  distinctValues,
+  filterResources,
+  getPublishedResources,
+  parseBrowseSearch,
+  sortResources,
+} from "@/lib/resource-query";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_app/browse")({
+  validateSearch: (search: Record<string, unknown>) => parseBrowseSearch(search),
+  head: () => ({
+    meta: [
+      { title: "Browse resources — SemShare" },
+      {
+        name: "description",
+        content:
+          "Search and filter student-shared notes, previous-year papers, assignments and practical material by college, branch, semester and subject.",
+      },
+      { property: "og:title", content: "Browse resources — SemShare" },
+      {
+        property: "og:description",
+        content:
+          "Filter the SemShare demo library by resource type and academic context, then open any resource for full details.",
+      },
+    ],
+  }),
+  component: BrowsePage,
+});
+
+// Only published resources are discoverable in the public library.
+const PUBLISHED_RESOURCES = getPublishedResources(DEMO_RESOURCES);
+
+const ACADEMIC_FIELD_LABELS: Record<AcademicFilterField, string> = {
+  university: "University",
+  college: "College",
+  branch: "Branch",
+  semester: "Semester",
+  subject: "Subject",
+  unit: "Unit",
+};
+
+const SORT_LABELS: Record<SortKey, string> = {
+  helpful: "Most helpful",
+  latest: "Recently updated",
+  rating: "Highest rated",
+};
+
+// Select controls cannot use an empty string value, so "any" maps to "".
+const ANY_VALUE = "any";
+
+function BrowsePage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  const updateSearch = (patch: Partial<BrowseSearch>) => {
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+  };
+
+  const updateAcademicField = (field: AcademicFilterField, value: string) => {
+    const patch: Partial<BrowseSearch> = { [field]: value };
+
+    // Changing a level clears the more specific levels below it so the
+    // selection always stays valid for the remaining options.
+    let reachedField = false;
+    for (const current of ACADEMIC_FILTER_FIELDS) {
+      if (current === field) {
+        reachedField = true;
+        continue;
+      }
+      if (reachedField) {
+        patch[current] = "";
+      }
+    }
+
+    updateSearch(patch);
+  };
+
+  const resetAll = () => updateSearch(DEFAULT_BROWSE_SEARCH);
+
+  const academicOptions = useMemo(() => {
+    const options = {} as Record<AcademicFilterField, string[]>;
+    let pool = PUBLISHED_RESOURCES;
+
+    for (const field of ACADEMIC_FILTER_FIELDS) {
+      options[field] = distinctValues(pool, field);
+      const selected = search[field];
+      if (selected) {
+        pool = pool.filter((resource) => resource[field] === selected);
+      }
+    }
+
+    return options;
+  }, [search]);
+
+  const results = useMemo(
+    () => sortResources(filterResources(PUBLISHED_RESOURCES, search), search.sort),
+    [search],
+  );
+
+  const activeFilters: Array<{ key: string; label: string; onClear: () => void }> = [];
+  if (search.q) {
+    activeFilters.push({
+      key: "q",
+      label: `“${search.q}”`,
+      onClear: () => updateSearch({ q: "" }),
+    });
+  }
+  if (search.type !== "All") {
+    activeFilters.push({
+      key: "type",
+      label: search.type,
+      onClear: () => updateSearch({ type: "All" }),
+    });
+  }
+  for (const field of ACADEMIC_FILTER_FIELDS) {
+    const selected = search[field];
+    if (selected) {
+      activeFilters.push({
+        key: field,
+        label: `${ACADEMIC_FIELD_LABELS[field]}: ${selected}`,
+        onClear: () => updateAcademicField(field, ""),
+      });
+    }
+  }
+
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Browse</p>
+        <h1 className="font-display mt-1 text-3xl text-foreground sm:text-4xl">
+          Browse the resource library
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          Search by title, description, subject, unit or tags, then narrow the list by resource type
+          and academic context. Only published resources appear here.
+        </p>
+
+        <DemoDataNotice className="mt-4" />
+
+        <div className="mt-6">
+          <label htmlFor="browse-search" className="sr-only">
+            Search resources by title, description, subject, unit or tag
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              id="browse-search"
+              value={search.q}
+              onChange={(event) => updateSearch({ q: event.target.value })}
+              placeholder="Search titles, descriptions, subjects, units or tags"
+              className="h-11 pl-9"
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-foreground">Filters</h2>
+            {activeFilters.length > 0 ? (
+              <Button variant="ghost" size="sm" className="ml-auto h-8 text-xs" onClick={resetAll}>
+                <RotateCcw className="size-3.5" />
+                Reset all
+              </Button>
+            ) : null}
+          </div>
+
+          <div
+            className="mt-4 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filter by resource type"
+          >
+            {(["All", ...RESOURCE_TYPES] as ResourceFilter[]).map((type) => {
+              const isActive = search.type === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => updateSearch({ type })}
+                  className={cn(
+                    "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  )}
+                >
+                  {type}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {ACADEMIC_FILTER_FIELDS.map((field) => {
+              const options = academicOptions[field];
+              const selected = search[field];
+              // Show a level only when it can actually narrow the list, or when a
+              // value is already selected so it can be changed or cleared.
+              if (options.length < 2 && !selected) {
+                return null;
+              }
+
+              const label = ACADEMIC_FIELD_LABELS[field];
+              return (
+                <div key={field} className="space-y-1.5">
+                  <label
+                    htmlFor={`filter-${field}`}
+                    className="block text-xs font-medium text-muted-foreground"
+                  >
+                    {label}
+                  </label>
+                  <Select
+                    value={selected || ANY_VALUE}
+                    onValueChange={(value) =>
+                      updateAcademicField(field, value === ANY_VALUE ? "" : value)
+                    }
+                  >
+                    <SelectTrigger id={`filter-${field}`} className="h-9 w-full">
+                      <SelectValue placeholder={`Any ${label.toLowerCase()}`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY_VALUE}>Any {label.toLowerCase()}</SelectItem>
+                      {options.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })}
+          </div>
+
+          {activeFilters.length > 0 ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+              <span className="text-xs font-medium text-muted-foreground">Active:</span>
+              {activeFilters.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  onClick={filter.onClear}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                  aria-label={`Remove filter ${filter.label}`}
+                >
+                  {filter.label}
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+            {results.length} of {PUBLISHED_RESOURCES.length} published demo resources
+          </p>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="browse-sort" className="text-xs text-muted-foreground">
+              Sort by
+            </label>
+            <Select
+              value={search.sort}
+              onValueChange={(value) => updateSearch({ sort: value as SortKey })}
+            >
+              <SelectTrigger id="browse-sort" className="h-9 w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {SORT_LABELS[key]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {results.length === 0 ? (
+          <div className="mt-6 rounded-xl border border-dashed border-border bg-card p-10 text-center">
+            <Frown className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
+            <h2 className="font-display mt-3 text-lg text-foreground">No resources match</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+              The demo library only holds a few published entries. Try a different keyword or relax
+              a filter, then reset everything to start again.
+            </p>
+            <Button variant="outline" className="mt-4" onClick={resetAll}>
+              <RotateCcw className="size-4" />
+              Reset all filters
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {results.map((resource) => (
+              <ResourceCard key={resource.id} resource={resource} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

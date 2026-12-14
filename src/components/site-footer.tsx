@@ -1,11 +1,14 @@
+import { Link } from "@tanstack/react-router";
+
 import { SiteBrand } from "@/components/site-brand";
+import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
 
 const FOOTER_LINKS = [
   { label: "Discover", hash: "discover" },
   { label: "Resource categories", hash: "categories" },
   { label: "Demo library", hash: "library" },
   { label: "Contributor recognition", hash: "recognition" },
-];
+] as const;
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -26,14 +29,22 @@ export function SiteFooter() {
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Explore
             </span>
+            <Link
+              to="/browse"
+              search={DEFAULT_BROWSE_SEARCH}
+              className="cursor-pointer text-sm text-foreground transition-colors hover:text-primary"
+            >
+              Browse resources
+            </Link>
             {FOOTER_LINKS.map((link) => (
-              <a
+              <Link
                 key={link.hash}
-                href={`#${link.hash}`}
+                to="/"
+                hash={link.hash}
                 className="cursor-pointer text-sm text-foreground transition-colors hover:text-primary"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </nav>
         </div>

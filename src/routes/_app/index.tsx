@@ -1,15 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowRight,
   Flag,
   GraduationCap,
-  RotateCcw,
   Search,
   ShieldCheck,
   ThumbsUp,
   UserX,
   Users,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { DemoDataNotice } from "@/components/demo-data-notice";
 import { ResourceCard } from "@/components/resource-card";
@@ -17,20 +17,12 @@ import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   DEMO_PROFILE,
   DEMO_RESOURCES,
   RESOURCE_TYPES,
-  isResourceDiscoverable,
   type ResourceType,
 } from "@/lib/resource-data";
-import { cn } from "@/lib/utils";
+import { DEFAULT_BROWSE_SEARCH, getPublishedResources, sortResources } from "@/lib/resource-query";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({
@@ -54,7 +46,10 @@ export const Route = createFileRoute("/_app/")({
 
 // Only published resources are discoverable; drafts, unpublished entries and
 // items under review stay out of the public library.
-const PUBLISHED_RESOURCES = DEMO_RESOURCES.filter(isResourceDiscoverable);
+const PUBLISHED_RESOURCES = getPublishedResources(DEMO_RESOURCES);
+
+// A short preview for the homepage; the full, filterable list lives on /browse.
+const FEATURED_RESOURCES = sortResources(PUBLISHED_RESOURCES, "helpful").slice(0, 3);
 
 const TYPE_COUNTS: Record<ResourceType, number> = {
   Notes: 0,
@@ -81,14 +76,8 @@ const PROFILE_STEPS: Array<{ label: string; value: string }> = [
   { label: "Unit", value: DEMO_PROFILE.unit },
 ];
 
-type ResourceFilter = "All" | ResourceType;
-type SortKey = "helpful" | "latest" | "rating";
-
-const SORT_LABELS: Record<SortKey, string> = {
-  helpful: "Most helpful",
-  latest: "Recently updated",
-  rating: "Highest rated",
-};
+const CATEGORY_CHIP_CLASS =
+  "cursor-pointer rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground";
 
 const RECOGNITION_RULES = [
   {
@@ -128,61 +117,11 @@ const EXAMPLE_COHORTS = [
 ];
 
 function HomePage() {
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<ResourceFilter>("All");
-  const [sort, setSort] = useState<SortKey>("helpful");
 
-  const normalizedQuery = query.trim().toLowerCase();
-
-  const results = useMemo(() => {
-    const matched = PUBLISHED_RESOURCES.filter((resource) => {
-      const matchesType = typeFilter === "All" || resource.type === typeFilter;
-      if (!matchesType) {
-        return false;
-      }
-      if (!normalizedQuery) {
-        return true;
-      }
-
-      const haystack = [
-        resource.title,
-        resource.description,
-        resource.subject,
-        resource.unit,
-        resource.tags.join(" "),
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(normalizedQuery);
-    });
-
-    return [...matched].sort((a, b) => {
-      if (sort === "latest") {
-        return new Date(b.updatedDate).getTime() - new Date(a.updatedDate).getTime();
-      }
-      if (sort === "rating") {
-        return b.rating - a.rating || b.helpfulVotes - a.helpfulVotes;
-      }
-      return b.helpfulVotes - a.helpfulVotes || b.rating - a.rating;
-    });
-  }, [normalizedQuery, sort, typeFilter]);
-
-  const scrollToLibrary = () => {
-    if (typeof document === "undefined") {
-      return;
-    }
-    document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const selectType = (type: ResourceFilter) => {
-    setTypeFilter(type);
-    scrollToLibrary();
-  };
-
-  const resetFilters = () => {
-    setQuery("");
-    setTypeFilter("All");
+  const goToBrowse = (search: typeof DEFAULT_BROWSE_SEARCH) => {
+    navigate({ to: "/browse", search });
   };
 
   return (
@@ -209,7 +148,7 @@ function HomePage() {
               className="mt-6 flex flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
-                scrollToLibrary();
+                goToBrowse({ ...DEFAULT_BROWSE_SEARCH, q: query.trim() });
               }}
             >
               <div className="relative flex-1">
@@ -218,7 +157,7 @@ function HomePage() {
                   aria-hidden="true"
                 />
                 <label htmlFor="resource-search" className="sr-only">
-                  Search demo resources by title, subject, keyword or tag
+                  Search resources by title, description, subject, unit or tag
                 </label>
                 <Input
                   id="resource-search"
@@ -233,26 +172,17 @@ function HomePage() {
               </Button>
             </form>
 
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-              {(["All", ...RESOURCE_TYPES] as ResourceFilter[]).map((type) => {
-                const isActive = typeFilter === type;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => selectType(type)}
-                    className={cn(
-                      "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                      isActive
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                    )}
-                  >
-                    {type}
-                  </button>
-                );
-              })}
+            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Browse by category">
+              {RESOURCE_TYPES.map((type) => (
+                <Link
+                  key={type}
+                  to="/browse"
+                  search={{ ...DEFAULT_BROWSE_SEARCH, type }}
+                  className={CATEGORY_CHIP_CLASS}
+                >
+                  {type}
+                </Link>
+              ))}
             </div>
 
             <DemoDataNotice className="mt-6" />
@@ -297,21 +227,17 @@ function HomePage() {
             Every kind of material a semester needs
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Pick a category to filter the library below. Counts are from the sample data set, not
-            from real students.
+            Pick a category to open the browse page filtered to it. Counts are from the sample data
+            set, not from real students.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {RESOURCE_TYPES.map((type) => (
-              <button
+              <Link
                 key={type}
-                type="button"
-                onClick={() => selectType(type)}
-                aria-pressed={typeFilter === type}
-                className={cn(
-                  "group cursor-pointer rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40",
-                  typeFilter === type && "border-primary/60 bg-accent/40",
-                )}
+                to="/browse"
+                search={{ ...DEFAULT_BROWSE_SEARCH, type }}
+                className="group cursor-pointer rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40"
               >
                 <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <ResourceTypeIcon type={type} />
@@ -320,7 +246,7 @@ function HomePage() {
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {TYPE_COUNTS[type]} demo {TYPE_COUNTS[type] === 1 ? "resource" : "resources"}
                 </span>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -335,50 +261,24 @@ function HomePage() {
                 Popular in the demo library
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {results.length} of {PUBLISHED_RESOURCES.length} published demo resources
-                {typeFilter !== "All" ? ` · ${typeFilter}` : ""}
-                {normalizedQuery ? ` · matching “${query.trim()}”` : ""}
+                {PUBLISHED_RESOURCES.length} published demo resources · showing the top{" "}
+                {FEATURED_RESOURCES.length} by helpful votes
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Sort by</span>
-              <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
-                <SelectTrigger className="h-9 w-[180px]" aria-label="Sort demo resources">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                    <SelectItem key={key} value={key}>
-                      {SORT_LABELS[key]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <Button asChild variant="outline">
+              <Link to="/browse" search={DEFAULT_BROWSE_SEARCH}>
+                Browse all resources
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
           </div>
 
-          {results.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-border bg-card p-10 text-center">
-              <h3 className="font-display text-lg text-foreground">
-                No demo resources match your search
-              </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                The sample library only holds a few entries. Try a different keyword, or reset the
-                filters to see everything that exists today.
-              </p>
-              <Button variant="outline" className="mt-4" onClick={resetFilters}>
-                <RotateCcw className="size-4" />
-                Reset filters
-              </Button>
-            </div>
-          ) : (
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {results.map((resource) => (
-                <ResourceCard key={resource.id} resource={resource} />
-              ))}
-            </div>
-          )}
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {FEATURED_RESOURCES.map((resource) => (
+              <ResourceCard key={resource.id} resource={resource} />
+            ))}
+          </div>
         </div>
       </section>
 

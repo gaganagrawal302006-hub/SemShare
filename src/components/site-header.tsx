@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 
 import { SiteBrand } from "@/components/site-brand";
@@ -11,16 +12,20 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
 
-const NAV_ITEMS = [
+// Homepage sections, reachable from any page via `to="/"` + hash.
+const SECTION_LINKS = [
   { label: "Discover", hash: "discover" },
   { label: "Categories", hash: "categories" },
   { label: "Library", hash: "library" },
   { label: "Recognition", hash: "recognition" },
-];
+] as const;
 
 const NAV_LINK_CLASS =
   "cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground";
+
+const NAV_LINK_ACTIVE_CLASS = "bg-accent text-accent-foreground";
 
 export function SiteHeader() {
   return (
@@ -29,10 +34,18 @@ export function SiteHeader() {
         <SiteBrand />
 
         <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Main">
-          {NAV_ITEMS.map((item) => (
-            <a key={item.hash} href={`#${item.hash}`} className={NAV_LINK_CLASS}>
+          <Link
+            to="/browse"
+            search={DEFAULT_BROWSE_SEARCH}
+            className={NAV_LINK_CLASS}
+            activeProps={{ className: NAV_LINK_ACTIVE_CLASS }}
+          >
+            Browse
+          </Link>
+          {SECTION_LINKS.map((item) => (
+            <Link key={item.hash} to="/" hash={item.hash} className={NAV_LINK_CLASS}>
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -55,14 +68,19 @@ export function SiteHeader() {
             <SheetContent side="right" className="w-72">
               <SheetHeader className="text-left">
                 <SheetTitle className="font-display">SemShare</SheetTitle>
-                <SheetDescription>Jump to a section on this page.</SheetDescription>
+                <SheetDescription>Browse resources or jump to a homepage section.</SheetDescription>
               </SheetHeader>
               <nav className="mt-6 flex flex-col gap-1" aria-label="Main">
-                {NAV_ITEMS.map((item) => (
+                <SheetClose asChild>
+                  <Link to="/browse" search={DEFAULT_BROWSE_SEARCH} className={NAV_LINK_CLASS}>
+                    Browse
+                  </Link>
+                </SheetClose>
+                {SECTION_LINKS.map((item) => (
                   <SheetClose asChild key={item.hash}>
-                    <a href={`#${item.hash}`} className={NAV_LINK_CLASS}>
+                    <Link to="/" hash={item.hash} className={NAV_LINK_CLASS}>
                       {item.label}
-                    </a>
+                    </Link>
                   </SheetClose>
                 ))}
               </nav>
