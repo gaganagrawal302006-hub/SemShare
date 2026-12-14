@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { LogOut, Menu, UserRound } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, Settings, UserRound } from "lucide-react";
 
 import { SiteBrand } from "@/components/site-brand";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -162,11 +162,24 @@ function AccountMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/profile" className="cursor-pointer">
-            <UserRound className="size-4" />
-            Your profile
+          <Link to="/dashboard" className="cursor-pointer">
+            <LayoutDashboard className="size-4" />
+            My Dashboard
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/profile" className="cursor-pointer">
+            <UserRound className="size-4" />
+            My Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/settings" className="cursor-pointer">
+            <Settings className="size-4" />
+            Account Settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           className="cursor-pointer"
           onSelect={() => {
@@ -210,8 +223,18 @@ function MobileAccountLinks() {
   return (
     <>
       <SheetClose asChild>
+        <Link to="/dashboard" className={NAV_LINK_CLASS}>
+          My Dashboard
+        </Link>
+      </SheetClose>
+      <SheetClose asChild>
         <Link to="/profile" className={NAV_LINK_CLASS}>
-          Your profile
+          My Profile
+        </Link>
+      </SheetClose>
+      <SheetClose asChild>
+        <Link to="/settings" className={NAV_LINK_CLASS}>
+          Account Settings
         </Link>
       </SheetClose>
       <SheetClose asChild>

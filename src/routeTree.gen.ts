@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppBrowseRouteImport } from './routes/_app/browse'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
 import { Route as AppLoginRouteImport } from './routes/_app/login'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppResetPasswordRouteImport } from './routes/_app/reset-password'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSignupRouteImport } from './routes/_app/signup'
 import { Route as AppResourceIdRouteImport } from './routes/_app/resource.$id'
 
@@ -31,6 +33,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppBrowseRoute = AppBrowseRouteImport.update({
   id: '/browse',
   path: '/browse',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
 const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
@@ -53,6 +60,11 @@ const AppResetPasswordRoute = AppResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSignupRoute = AppSignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -67,19 +79,23 @@ const AppResourceIdRoute = AppResourceIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/browse': typeof AppBrowseRoute
+  '/dashboard': typeof AppDashboardRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/login': typeof AppLoginRoute
   '/profile': typeof AppProfileRoute
   '/reset-password': typeof AppResetPasswordRoute
+  '/settings': typeof AppSettingsRoute
   '/signup': typeof AppSignupRoute
   '/resource/$id': typeof AppResourceIdRoute
 }
 export interface FileRoutesByTo {
   '/browse': typeof AppBrowseRoute
+  '/dashboard': typeof AppDashboardRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/login': typeof AppLoginRoute
   '/profile': typeof AppProfileRoute
   '/reset-password': typeof AppResetPasswordRoute
+  '/settings': typeof AppSettingsRoute
   '/signup': typeof AppSignupRoute
   '/': typeof AppIndexRoute
   '/resource/$id': typeof AppResourceIdRoute
@@ -88,10 +104,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_app/browse': typeof AppBrowseRoute
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_app/forgot-password': typeof AppForgotPasswordRoute
   '/_app/login': typeof AppLoginRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/reset-password': typeof AppResetPasswordRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_app/signup': typeof AppSignupRoute
   '/_app/': typeof AppIndexRoute
   '/_app/resource/$id': typeof AppResourceIdRoute
@@ -101,19 +119,23 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/browse'
+    | '/dashboard'
     | '/forgot-password'
     | '/login'
     | '/profile'
     | '/reset-password'
+    | '/settings'
     | '/signup'
     | '/resource/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/browse'
+    | '/dashboard'
     | '/forgot-password'
     | '/login'
     | '/profile'
     | '/reset-password'
+    | '/settings'
     | '/signup'
     | '/'
     | '/resource/$id'
@@ -121,10 +143,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/_app/browse'
+    | '/_app/dashboard'
     | '/_app/forgot-password'
     | '/_app/login'
     | '/_app/profile'
     | '/_app/reset-password'
+    | '/_app/settings'
     | '/_app/signup'
     | '/_app/'
     | '/_app/resource/$id'
@@ -157,6 +181,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrowseRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/forgot-password': {
       id: '/_app/forgot-password'
       path: '/forgot-password'
@@ -185,6 +216,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppResetPasswordRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/signup': {
       id: '/_app/signup'
       path: '/signup'
@@ -204,10 +242,12 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppBrowseRoute: typeof AppBrowseRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppLoginRoute: typeof AppLoginRoute
   AppProfileRoute: typeof AppProfileRoute
   AppResetPasswordRoute: typeof AppResetPasswordRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppSignupRoute: typeof AppSignupRoute
   AppIndexRoute: typeof AppIndexRoute
   AppResourceIdRoute: typeof AppResourceIdRoute
@@ -215,10 +255,12 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppBrowseRoute: AppBrowseRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppLoginRoute: AppLoginRoute,
   AppProfileRoute: AppProfileRoute,
   AppResetPasswordRoute: AppResetPasswordRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppSignupRoute: AppSignupRoute,
   AppIndexRoute: AppIndexRoute,
   AppResourceIdRoute: AppResourceIdRoute,
