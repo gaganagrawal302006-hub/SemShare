@@ -51,7 +51,6 @@ function DashboardPage() {
       eyebrow="Dashboard"
       title="Welcome back"
       description="A snapshot of your account, academic path and contributions."
-      signInRedirect="/dashboard"
     >
       {profileLoading && !profile ? (
         <div className="space-y-3" role="status" aria-label="Loading your dashboard">

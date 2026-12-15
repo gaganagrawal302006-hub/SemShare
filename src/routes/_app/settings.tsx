@@ -36,7 +36,6 @@ function SettingsPage() {
       eyebrow="Settings"
       title="Account settings"
       description="Manage the email and password on your account, jump to your profile, or sign out."
-      signInRedirect="/settings"
     >
       <div className="max-w-3xl space-y-6">
         <EmailCard email={user?.email ?? ""} />

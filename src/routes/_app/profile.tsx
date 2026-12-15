@@ -95,7 +95,6 @@ function ProfilePage() {
       eyebrow="Profile"
       title="Your profile"
       description="Keep your display name, photo and college details up to date so the right resources reach you."
-      signInRedirect="/profile"
     >
       {profileLoading && !profile ? (
         <div className="space-y-3" role="status" aria-label="Loading your profile">

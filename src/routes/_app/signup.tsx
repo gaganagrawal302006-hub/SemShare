@@ -2,7 +2,13 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailCheck, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { AuthPage, AuthUnconfiguredNotice, PasswordInput } from "@/components/auth-page";
+import {
+  AuthDivider,
+  AuthPage,
+  AuthUnconfiguredNotice,
+  GoogleAuthButton,
+  PasswordInput,
+} from "@/components/auth-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,6 +148,9 @@ function SignupPage() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}
+
+          <GoogleAuthButton destination="/dashboard" onError={setError} />
+          <AuthDivider />
 
           <div className="space-y-1.5">
             <Label htmlFor="signup-name">Display name</Label>

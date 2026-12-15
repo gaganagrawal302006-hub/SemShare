@@ -2,14 +2,19 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { LogIn } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { AuthPage, AuthUnconfiguredNotice, PasswordInput } from "@/components/auth-page";
+import {
+  AuthDivider,
+  AuthPage,
+  AuthUnconfiguredNotice,
+  GoogleAuthButton,
+  PasswordInput,
+} from "@/components/auth-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { describeAuthError } from "@/lib/auth-errors";
 import { useAuth } from "@/lib/auth-context";
-import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
 import { getSupabaseClient } from "@/lib/supabase";
 
 // Only same-origin paths are accepted, so a crafted ?redirect= cannot bounce a
@@ -113,6 +118,9 @@ function LoginPage() {
             </Alert>
           ) : null}
 
+          <GoogleAuthButton destination={destination} onError={setError} />
+          <AuthDivider />
+
           <div className="space-y-1.5">
             <Label htmlFor="login-email">Email</Label>
             <Input
@@ -188,12 +196,6 @@ function LoginPage() {
           </p>
         </form>
       )}
-
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        <Link to="/browse" search={DEFAULT_BROWSE_SEARCH} className="hover:text-primary">
-          Continue browsing without an account
-        </Link>
-      </p>
     </AuthPage>
   );
 }

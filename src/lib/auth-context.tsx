@@ -75,6 +75,38 @@ interface AuthContextValue {
   refreshProfile: () => Promise<void>;
   updateProfile: (patch: ProfileUpdate) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Starts the Google OAuth flow; the browser leaves the page on success. */
+  signInWithGoogle: (destination?: string) => Promise<void>;
+}
+
+/**
+ * Where the OAuth callback should send the user once Google returns. The
+ * destination is kept in sessionStorage because the provider round-trip leaves
+ * and re-enters the app, and Supabase appends its own query parameters to the
+ * redirect URL.
+ */
+const OAUTH_REDIRECT_KEY = "semshare:oauth-redirect";
+
+const DEFAULT_OAUTH_DESTINATION = "/dashboard";
+
+function isSameOriginPath(value: string): boolean {
+  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
+
+/** Reads and clears the post-OAuth destination, falling back to the dashboard. */
+export function consumeOAuthDestination(): string {
+  try {
+    const stored = window.sessionStorage.getItem(OAUTH_REDIRECT_KEY);
+    if (stored) {
+      window.sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
+      if (isSameOriginPath(stored)) {
+        return stored;
+      }
+    }
+  } catch {
+    // sessionStorage can be unavailable (private browsing); use the default.
+  }
+  return DEFAULT_OAUTH_DESTINATION;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -284,6 +316,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
+  const signInWithGoogle = useCallback(async (destination?: string): Promise<void> => {
+    const client = getSupabaseClient();
+    if (!client) {
+      throw new Error("Google sign-in isn't available because no Supabase project is configured.");
+    }
+
+    const target =
+      destination && isSameOriginPath(destination) ? destination : DEFAULT_OAUTH_DESTINATION;
+    try {
+      window.sessionStorage.setItem(OAUTH_REDIRECT_KEY, target);
+    } catch {
+      // sessionStorage can be unavailable; the callback falls back to the dashboard.
+    }
+
+    const { error } = await client.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+
+    if (error) {
+      throw error;
+    }
+    // On success the browser navigates to Google; nothing else to do here.
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -295,8 +352,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile,
       updateProfile,
       signOut,
+      signInWithGoogle,
     }),
-    [status, session, profile, profileLoading, refreshProfile, updateProfile, signOut],
+    [
+      status,
+      session,
+      profile,
+      profileLoading,
+      refreshProfile,
+      updateProfile,
+      signOut,
+      signInWithGoogle,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

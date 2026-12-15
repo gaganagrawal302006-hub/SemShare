@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { DemoDataNotice } from "@/components/demo-data-notice";
+import { RequireAuth } from "@/components/require-auth";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,8 +41,18 @@ export const Route = createFileRoute("/_app/resource/$id")({
       ],
     };
   },
-  component: ResourceDetailPage,
+  component: ResourceDetailRoute,
 });
+
+// Resource details are part of the gated library, so a signed-out visitor is
+// sent to /login and returned here once authenticated.
+function ResourceDetailRoute() {
+  return (
+    <RequireAuth>
+      <ResourceDetailPage />
+    </RequireAuth>
+  );
+}
 
 function ResourceDetailPage() {
   const { id } = Route.useParams();

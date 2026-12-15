@@ -3,6 +3,7 @@ import { Frown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { useMemo } from "react";
 
 import { DemoDataNotice } from "@/components/demo-data-notice";
+import { RequireAuth } from "@/components/require-auth";
 import { ResourceCard } from "@/components/resource-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,8 +48,18 @@ export const Route = createFileRoute("/_app/browse")({
       },
     ],
   }),
-  component: BrowsePage,
+  component: BrowseRoute,
 });
+
+// The library is only reachable with a session; RequireAuth sends signed-out
+// visitors to /login and back here afterwards.
+function BrowseRoute() {
+  return (
+    <RequireAuth>
+      <BrowsePage />
+    </RequireAuth>
+  );
+}
 
 const ACADEMIC_FIELD_LABELS: Record<AcademicFilterField, string> = {
   university: "University",
