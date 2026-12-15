@@ -3,7 +3,7 @@ import { LayoutDashboard, LogOut, Menu, Settings, UserRound } from "lucide-react
 
 import { SiteBrand } from "@/components/site-brand";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 
 // Homepage sections, reachable from any page via `to="/"` + hash.
 const SECTION_LINKS = [
@@ -54,16 +55,18 @@ export function SiteHeader() {
           >
             Browse
           </Link>
-          {SECTION_LINKS.map((item) => (
-            <Link key={item.hash} to="/" hash={item.hash} className={NAV_LINK_CLASS}>
-              {item.label}
-            </Link>
-          ))}
+          <div className="hidden items-center gap-1 lg:flex">
+            {SECTION_LINKS.map((item) => (
+              <Link key={item.hash} to="/" hash={item.hash} className={NAV_LINK_CLASS}>
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
           {!isSupabaseConfigured ? (
-            <span className="hidden rounded-md border border-dashed border-border px-2 py-1 text-[11px] font-medium text-muted-foreground sm:inline-block">
+            <span className="hidden rounded-md border border-dashed border-border px-2 py-1 text-[11px] font-medium text-muted-foreground xl:inline-block">
               Prototype · demo library
             </span>
           ) : null}
@@ -109,14 +112,15 @@ export function SiteHeader() {
   );
 }
 
-/** Signed-in account menu; the whole control is hidden when auth is not configured. */
+/**
+ * Account area of the header. Signed-out visitors always get Sign in and a
+ * prominent Create account button — including when no Supabase project is
+ * configured, because the auth routes still explain that state honestly rather
+ * than the links silently disappearing.
+ */
 function AccountMenu() {
-  const { status, configured, user, profile, signOut } = useAuth();
+  const { status, user, profile, signOut } = useAuth();
   const router = useRouter();
-
-  if (!configured) {
-    return null;
-  }
 
   if (status === "loading") {
     return <Skeleton className="hidden h-9 w-24 md:block" />;
@@ -196,27 +200,37 @@ function AccountMenu() {
 
 /** Account links for the mobile navigation sheet. */
 function MobileAccountLinks() {
-  const { status, configured, user, signOut } = useAuth();
+  const { status, user, signOut } = useAuth();
   const router = useRouter();
 
-  if (!configured || status === "loading") {
+  if (status === "loading") {
     return null;
   }
 
   if (!user) {
     return (
-      <>
+      <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
         <SheetClose asChild>
-          <Link to="/login" search={{ redirect: "/profile" }} className={NAV_LINK_CLASS}>
-            Sign in
-          </Link>
-        </SheetClose>
-        <SheetClose asChild>
-          <Link to="/signup" className={NAV_LINK_CLASS}>
+          <Link
+            to="/signup"
+            className={cn(buttonVariants({ size: "lg" }), "h-11 w-full justify-center")}
+          >
             Create account
           </Link>
         </SheetClose>
-      </>
+        <SheetClose asChild>
+          <Link
+            to="/login"
+            search={{ redirect: "/profile" }}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              "h-11 w-full justify-center",
+            )}
+          >
+            Sign in
+          </Link>
+        </SheetClose>
+      </div>
     );
   }
 

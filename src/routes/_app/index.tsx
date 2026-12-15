@@ -16,6 +16,7 @@ import { ResourceCard } from "@/components/resource-card";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/lib/auth-context";
 import { DEMO_PROFILE, RESOURCE_TYPES, type ResourceType } from "@/lib/resource-data";
 import { DEFAULT_BROWSE_SEARCH, sortResources } from "@/lib/resource-query";
 import { usePublishedResources } from "@/lib/resource-queries";
@@ -111,6 +112,7 @@ const EXAMPLE_COHORTS = [
 
 function HomePage() {
   const navigate = useNavigate();
+  const { status, user } = useAuth();
   const [query, setQuery] = useState("");
 
   const { resources: publishedResources, source } = usePublishedResources();
@@ -185,6 +187,28 @@ function HomePage() {
                 </Link>
               ))}
             </div>
+
+            {status === "ready" && !user ? (
+              <div className="mt-6 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">New to SemShare?</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Create an account to save your curriculum and contribute resources. Already a
+                    member? Sign in to reach your dashboard.
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <Button asChild size="lg" className="h-11">
+                    <Link to="/signup">Create account</Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg" className="h-11">
+                    <Link to="/login" search={{ redirect: "/profile" }}>
+                      Sign in
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ) : null}
 
             <DemoDataNotice className="mt-6" source={source} />
           </div>

@@ -21,12 +21,15 @@ export const Route = createFileRoute("/_app/forgot-password")({
   component: ForgotPasswordPage,
 });
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function ForgotPasswordPage() {
   const { configured } = useAuth();
 
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [sent, setSent] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -36,10 +39,21 @@ function ForgotPasswordPage() {
       return;
     }
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setEmailError("Enter the email address on your account.");
+      return;
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setEmailError("Enter a valid email address, like you@college.edu.");
+      return;
+    }
+    setEmailError("");
+
     setSubmitting(true);
     setError("");
 
-    const { error: resetError } = await client.auth.resetPasswordForEmail(email.trim(), {
+    const { error: resetError } = await client.auth.resetPasswordForEmail(trimmedEmail, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
 
@@ -57,8 +71,10 @@ function ForgotPasswordPage() {
 
   return (
     <AuthPage
-      title="Reset your password"
-      description="Enter the email address on your account and we'll send a link to choose a new password."
+      heading="Forgot your password?"
+      intro="Passwords are the only way into a SemShare account today. We will email you a one-time link so you can choose a new one."
+      formTitle="Send a reset link"
+      formDescription="Enter the email address on your account and we'll email you a link to choose a new password."
     >
       {!configured ? (
         <AuthUnconfiguredNotice />
@@ -72,7 +88,7 @@ function ForgotPasswordPage() {
               link is on its way. Check your inbox and spam folder.
             </AlertDescription>
           </Alert>
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline" size="lg" className="h-11 w-full">
             <Link to="/login">Back to sign in</Link>
           </Button>
         </div>
@@ -93,11 +109,23 @@ function ForgotPasswordPage() {
               autoComplete="email"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? "forgot-email-error" : undefined}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (emailError) {
+                  setEmailError("");
+                }
+              }}
             />
+            {emailError ? (
+              <p id="forgot-email-error" className="text-xs text-destructive">
+                {emailError}
+              </p>
+            ) : null}
           </div>
 
-          <Button type="submit" className="w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="h-11 w-full" disabled={submitting}>
             <Send className="size-4" />
             {submitting ? "Sending link…" : "Send reset link"}
           </Button>

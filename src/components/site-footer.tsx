@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { SiteBrand } from "@/components/site-brand";
+import { useAuth } from "@/lib/auth-context";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
@@ -10,6 +11,9 @@ const FOOTER_LINKS = [
   { label: "Resource library", hash: "library" },
   { label: "Contributor recognition", hash: "recognition" },
 ] as const;
+
+const FOOTER_LINK_CLASS =
+  "cursor-pointer text-sm text-foreground transition-colors hover:text-primary";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -26,28 +30,23 @@ export function SiteFooter() {
             </p>
           </div>
 
-          <nav className="flex flex-col gap-2" aria-label="Footer">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Explore
-            </span>
-            <Link
-              to="/browse"
-              search={DEFAULT_BROWSE_SEARCH}
-              className="cursor-pointer text-sm text-foreground transition-colors hover:text-primary"
-            >
-              Browse resources
-            </Link>
-            {FOOTER_LINKS.map((link) => (
-              <Link
-                key={link.hash}
-                to="/"
-                hash={link.hash}
-                className="cursor-pointer text-sm text-foreground transition-colors hover:text-primary"
-              >
-                {link.label}
+          <div className="flex flex-col gap-8 sm:flex-row sm:gap-12">
+            <nav className="flex flex-col gap-2" aria-label="Footer">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Explore
+              </span>
+              <Link to="/browse" search={DEFAULT_BROWSE_SEARCH} className={FOOTER_LINK_CLASS}>
+                Browse resources
               </Link>
-            ))}
-          </nav>
+              {FOOTER_LINKS.map((link) => (
+                <Link key={link.hash} to="/" hash={link.hash} className={FOOTER_LINK_CLASS}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <AccountFooterLinks />
+          </div>
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
@@ -60,5 +59,51 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * Account shortcuts in the footer. Gated on `status === "ready"` so the server
+ * render and the first client render stay identical (the provider starts in the
+ * loading state whenever a Supabase project is configured).
+ */
+function AccountFooterLinks() {
+  const { status, user } = useAuth();
+
+  if (status !== "ready") {
+    return null;
+  }
+
+  return (
+    <nav className="flex flex-col gap-2" aria-label="Account">
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Account
+      </span>
+      {user ? (
+        <>
+          <Link to="/dashboard" className={FOOTER_LINK_CLASS}>
+            Dashboard
+          </Link>
+          <Link to="/profile" className={FOOTER_LINK_CLASS}>
+            My profile
+          </Link>
+          <Link to="/settings" className={FOOTER_LINK_CLASS}>
+            Account settings
+          </Link>
+        </>
+      ) : (
+        <>
+          <Link to="/signup" className={FOOTER_LINK_CLASS}>
+            Create account
+          </Link>
+          <Link to="/login" search={{ redirect: "/profile" }} className={FOOTER_LINK_CLASS}>
+            Sign in
+          </Link>
+          <Link to="/forgot-password" className={FOOTER_LINK_CLASS}>
+            Forgot password
+          </Link>
+        </>
+      )}
+    </nav>
   );
 }

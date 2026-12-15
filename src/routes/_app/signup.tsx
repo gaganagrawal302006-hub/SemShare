@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailCheck, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { AuthPage, AuthUnconfiguredNotice } from "@/components/auth-page";
+import { AuthPage, AuthUnconfiguredNotice, PasswordInput } from "@/components/auth-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,9 @@ export const Route = createFileRoute("/_app/signup")({
 });
 
 const MIN_PASSWORD_LENGTH = 6;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const EMPTY_ERRORS = { email: "", password: "", confirmPassword: "" };
 
 function SignupPage() {
   const { configured } = useAuth();
@@ -36,6 +39,7 @@ function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState(EMPTY_ERRORS);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -46,13 +50,26 @@ function SignupPage() {
     }
 
     const trimmedEmail = email.trim();
+    const nextErrors = { ...EMPTY_ERRORS };
+
+    if (!trimmedEmail) {
+      nextErrors.email = "Enter your email address.";
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      nextErrors.email = "Enter a valid email address, like you@college.edu.";
+    }
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Choose a password with at least ${MIN_PASSWORD_LENGTH} characters.`);
-      return;
+      nextErrors.password = `Choose a password with at least ${MIN_PASSWORD_LENGTH} characters.`;
     }
-    if (password !== confirmPassword) {
-      setError("The two passwords don't match.");
+
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = "Re-enter your password to confirm it.";
+    } else if (password !== confirmPassword) {
+      nextErrors.confirmPassword = "The two passwords don't match.";
+    }
+
+    setFieldErrors(nextErrors);
+    if (nextErrors.email || nextErrors.password || nextErrors.confirmPassword) {
       return;
     }
 
@@ -97,8 +114,10 @@ function SignupPage() {
 
   return (
     <AuthPage
-      title="Create an account"
-      description="Register with your email address, then add your college details to your profile."
+      heading="Join SemShare. Learn together, share knowledge."
+      intro="Create an account to collect the notes, previous-year questions, assignments and practical material that helped you — and pass them on to the next batch."
+      formTitle="Create your account"
+      formDescription="Just your name, email and a password. Add your college details later from your profile."
     >
       {!configured ? (
         <AuthUnconfiguredNotice />
@@ -112,7 +131,7 @@ function SignupPage() {
               signing in.
             </AlertDescription>
           </Alert>
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline" size="lg" className="h-11 w-full">
             <Link to="/login">Back to sign in</Link>
           </Button>
         </div>
@@ -148,41 +167,78 @@ function SignupPage() {
               autoComplete="email"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? "signup-email-error" : undefined}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((current) => ({ ...current, email: "" }));
+                }
+              }}
             />
+            {fieldErrors.email ? (
+              <p id="signup-email-error" className="text-xs text-destructive">
+                {fieldErrors.email}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="signup-password">Password</Label>
-            <Input
+            <PasswordInput
               id="signup-password"
               name="password"
-              type="password"
               autoComplete="new-password"
               required
               minLength={MIN_PASSWORD_LENGTH}
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={
+                fieldErrors.password ? "signup-password-error" : "signup-password-hint"
+              }
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (fieldErrors.password) {
+                  setFieldErrors((current) => ({ ...current, password: "" }));
+                }
+              }}
             />
-            <p className="text-xs text-muted-foreground">
-              At least {MIN_PASSWORD_LENGTH} characters.
-            </p>
+            {fieldErrors.password ? (
+              <p id="signup-password-error" className="text-xs text-destructive">
+                {fieldErrors.password}
+              </p>
+            ) : (
+              <p id="signup-password-hint" className="text-xs text-muted-foreground">
+                At least {MIN_PASSWORD_LENGTH} characters.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="signup-confirm">Confirm password</Label>
-            <Input
+            <PasswordInput
               id="signup-confirm"
               name="confirmPassword"
-              type="password"
               autoComplete="new-password"
               required
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.confirmPassword)}
+              aria-describedby={fieldErrors.confirmPassword ? "signup-confirm-error" : undefined}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                if (fieldErrors.confirmPassword) {
+                  setFieldErrors((current) => ({ ...current, confirmPassword: "" }));
+                }
+              }}
             />
+            {fieldErrors.confirmPassword ? (
+              <p id="signup-confirm-error" className="text-xs text-destructive">
+                {fieldErrors.confirmPassword}
+              </p>
+            ) : null}
           </div>
 
-          <Button type="submit" className="w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="h-11 w-full" disabled={submitting}>
             <UserPlus className="size-4" />
             {submitting ? "Creating account…" : "Create account"}
           </Button>

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { LogIn } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { AuthPage, AuthUnconfiguredNotice } from "@/components/auth-page";
+import { AuthPage, AuthUnconfiguredNotice, PasswordInput } from "@/components/auth-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +48,7 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({ email: "", password: "" });
 
   const destination = redirect || "/profile";
 
@@ -62,6 +63,18 @@ function LoginPage() {
     event.preventDefault();
     const client = getSupabaseClient();
     if (!client) {
+      return;
+    }
+
+    const nextErrors = { email: "", password: "" };
+    if (!email.trim()) {
+      nextErrors.email = "Enter the email address on your account.";
+    }
+    if (!password) {
+      nextErrors.password = "Enter your password.";
+    }
+    setFieldErrors(nextErrors);
+    if (nextErrors.email || nextErrors.password) {
       return;
     }
 
@@ -85,8 +98,10 @@ function LoginPage() {
 
   return (
     <AuthPage
-      title="Sign in"
-      description="Use the email and password you signed up with to reach your SemShare account."
+      heading="Your academic community starts here."
+      intro="SemShare is a curriculum-aware resource library. Students discover and share notes, previous-year questions, assignments and practical material — filed by university, college, branch, semester and subject."
+      formTitle="Welcome back"
+      formDescription="Sign in to reach your dashboard, profile and contributions."
     >
       {!configured ? (
         <AuthUnconfiguredNotice />
@@ -107,8 +122,20 @@ function LoginPage() {
               autoComplete="email"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((current) => ({ ...current, email: "" }));
+                }
+              }}
             />
+            {fieldErrors.email ? (
+              <p id="login-email-error" className="text-xs text-destructive">
+                {fieldErrors.email}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-1.5">
@@ -116,31 +143,47 @@ function LoginPage() {
               <Label htmlFor="login-password">Password</Label>
               <Link
                 to="/forgot-password"
-                className="text-xs font-medium text-primary hover:underline"
+                className="rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               >
                 Forgot password?
               </Link>
             </div>
-            <Input
+            <PasswordInput
               id="login-password"
               name="password"
-              type="password"
               autoComplete="current-password"
               required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (fieldErrors.password) {
+                  setFieldErrors((current) => ({ ...current, password: "" }));
+                }
+              }}
             />
+            {fieldErrors.password ? (
+              <p id="login-password-error" className="text-xs text-destructive">
+                {fieldErrors.password}
+              </p>
+            ) : null}
           </div>
 
-          <Button type="submit" className="w-full" disabled={submitting || status === "loading"}>
+          <Button
+            type="submit"
+            size="lg"
+            className="h-11 w-full"
+            disabled={submitting || status === "loading"}
+          >
             <LogIn className="size-4" />
             {submitting ? "Signing in…" : "Sign in"}
           </Button>
 
           <p className="text-center text-sm text-muted-foreground">
-            New to SemShare?{" "}
+            Don't have an account?{" "}
             <Link to="/signup" className="font-medium text-primary hover:underline">
-              Create an account
+              Create one
             </Link>
           </p>
         </form>
