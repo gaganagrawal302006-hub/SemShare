@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_app/signup")({
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const EMPTY_ERRORS = { email: "", password: "", confirmPassword: "" };
+const EMPTY_ERRORS = { email: "", password: "" };
 
 function SignupPage() {
   const { configured } = useAuth();
@@ -42,7 +42,6 @@ function SignupPage() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(EMPTY_ERRORS);
@@ -68,14 +67,8 @@ function SignupPage() {
       nextErrors.password = `Choose a password with at least ${MIN_PASSWORD_LENGTH} characters.`;
     }
 
-    if (!confirmPassword) {
-      nextErrors.confirmPassword = "Re-enter your password to confirm it.";
-    } else if (password !== confirmPassword) {
-      nextErrors.confirmPassword = "The two passwords don't match.";
-    }
-
     setFieldErrors(nextErrors);
-    if (nextErrors.email || nextErrors.password || nextErrors.confirmPassword) {
+    if (nextErrors.email || nextErrors.password) {
       return;
     }
 
@@ -123,7 +116,7 @@ function SignupPage() {
       heading="Join SemShare. Learn together, share knowledge."
       intro="Create an account to collect the notes, previous-year questions, assignments and practical material that helped you — and pass them on to the next batch."
       formTitle="Create your account"
-      formDescription="Just your name, email and a password. Add your college details later from your profile."
+      formDescription="Create your account with your name, email and one SemShare password. We'll send you an email confirmation link."
     >
       {!configured ? (
         <AuthUnconfiguredNotice />
@@ -221,30 +214,6 @@ function SignupPage() {
                 At least {MIN_PASSWORD_LENGTH} characters.
               </p>
             )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="signup-confirm">Confirm password</Label>
-            <PasswordInput
-              id="signup-confirm"
-              name="confirmPassword"
-              autoComplete="new-password"
-              required
-              value={confirmPassword}
-              aria-invalid={Boolean(fieldErrors.confirmPassword)}
-              aria-describedby={fieldErrors.confirmPassword ? "signup-confirm-error" : undefined}
-              onChange={(event) => {
-                setConfirmPassword(event.target.value);
-                if (fieldErrors.confirmPassword) {
-                  setFieldErrors((current) => ({ ...current, confirmPassword: "" }));
-                }
-              }}
-            />
-            {fieldErrors.confirmPassword ? (
-              <p id="signup-confirm-error" className="text-xs text-destructive">
-                {fieldErrors.confirmPassword}
-              </p>
-            ) : null}
           </div>
 
           <Button type="submit" size="lg" className="h-11 w-full" disabled={submitting}>
