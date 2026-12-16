@@ -361,7 +361,7 @@ function HomePage() {
           </Button>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_1fr]">
-            <div className="rounded-xl border bg-card p-5 shadow-sm">
+            <div className="home-hero__visual rounded-xl border bg-card p-5 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-foreground">Illustrative example</h3>
                 <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
