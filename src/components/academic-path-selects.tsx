@@ -49,7 +49,11 @@ const BRANCHES_BY_COURSE: Record<string, string[]> = {
     "CSE (Artificial Intelligence and Data Science)",
     "Information Technology",
     "Artificial Intelligence and Machine Learning",
+    "Artificial Intelligence and Data Science",
+    "Computer Science and Engineering (Blockchain Technology)",
+    "Computer Science and Engineering (Internet of Things)",
     "Electronics and Communication Engineering",
+    "Electronics and Instrumentation Engineering",
     "Electrical Engineering",
     "Electrical and Electronics Engineering",
     "Mechanical Engineering",
@@ -148,8 +152,26 @@ function suggestionsFor(
       const college = collegeKey(value.college);
       return college ? COURSES_BY_COLLEGE[college] : ["B.Tech", "M.Tech", "MCA", "Diploma", "BCA", "MBA"];
     }
-    case "branch":
-      return BRANCHES_BY_COURSE[courseKey(value.course)] ?? [];
+    case "branch": {
+      const college = collegeKey(value.college);
+      const course = courseKey(value.course);
+      if (college === "sati" && course === "b.tech") {
+        return [
+          "Computer Science and Engineering",
+          "Computer Science and Engineering (Blockchain Technology)",
+          "Computer Science and Engineering (Internet of Things)",
+          "Computer Science and Engineering (Artificial Intelligence and Data Science)",
+          "Information Technology",
+          "Electronics and Communication Engineering",
+          "Electronics and Instrumentation Engineering",
+          "Electrical Engineering",
+          "Mechanical Engineering",
+          "Civil Engineering",
+          "Agricultural Engineering",
+        ];
+      }
+      return BRANCHES_BY_COURSE[course] ?? [];
+    }
     case "batch":
       return batchOptions(value.course);
     case "semester":
