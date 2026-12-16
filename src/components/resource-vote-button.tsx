@@ -19,7 +19,7 @@ export function ResourceVoteButton({ resourceId, ownerId }: { resourceId: string
     const client = getSupabaseClient();
     if (!client || !user) return;
     const [{ data: statsRow, error: statsError }, { data: ownVote, error: voteError }] = await Promise.all([
-      client.from("resource_vote_stats").select("total_helpful_votes,college_reward_votes").eq("resource_id", resourceId).maybeSingle(),
+      client.rpc("get_resource_vote_stats", { p_resource_id: resourceId }).maybeSingle(),
       client.from("resource_votes").select("resource_id").eq("resource_id", resourceId).eq("user_id", user.id).maybeSingle(),
     ]);
     if (statsError || voteError) {
