@@ -20,6 +20,7 @@ interface AcademicPathSelectsProps {
   value: AcademicSelection;
   onChange: (next: AcademicSelection) => void;
   disabled?: boolean;
+  semesterLabel?: string;
 }
 
 const UNIVERSITY_OPTIONS = [
@@ -125,11 +126,15 @@ const FIELDS: { key: keyof AcademicSelection; label: string; placeholder: string
   { key: "semester", label: "Current semester", placeholder: "Choose your current semester" },
 ];
 
-function keyOf(value: string): string {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function textValue(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }
 
-function universityKey(value: string): string {
+function keyOf(value: unknown): string {
+  return textValue(value).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function universityKey(value: unknown): string {
   const name = keyOf(value);
   if (name.includes("rgpv") || name.includes("rajiv gandhi")) return "rgpv";
   if (name.includes("aks")) return "aks";
@@ -137,7 +142,7 @@ function universityKey(value: string): string {
   return "";
 }
 
-function collegeKey(value: string, university: string): string {
+function collegeKey(value: unknown, university: unknown): string {
   const name = keyOf(value);
   const selectedUniversity = universityKey(university);
 
@@ -156,7 +161,7 @@ function collegeKey(value: string, university: string): string {
   return "";
 }
 
-function courseKey(value: string): string {
+function courseKey(value: unknown): string {
   const name = keyOf(value);
   if (name === "b tech" || name === "btech") return "b.tech";
   if (name === "m tech" || name === "mtech") return "m.tech";
@@ -243,28 +248,50 @@ const NEXT_FIELDS: Record<keyof AcademicSelection, (keyof AcademicSelection)[]> 
   semester: [],
 };
 
-export function AcademicPathSelects({ value, onChange, disabled }: AcademicPathSelectsProps) {
+export function AcademicPathSelects({
+  value,
+  onChange,
+  disabled,
+  semesterLabel,
+}: AcademicPathSelectsProps) {
+  // Older upload/profile state can contain missing values. Normalise them
+  // before calling string methods so one incomplete field never crashes the form.
+  const safeValue: AcademicSelection = {
+    university: textValue(value?.university),
+    college: textValue(value?.college),
+    course: textValue(value?.course),
+    branch: textValue(value?.branch),
+    batch: textValue(value?.batch),
+    semester: textValue(value?.semester),
+  };
+
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {FIELDS.map((field) => {
         const listId = `profile-${field.key}-options`;
-        const suggestions = suggestionsFor(field.key, value);
+        const suggestions = suggestionsFor(field.key, safeValue);
         const dependsOn =
-          (field.key === "college" && !value.university.trim()) ||
-          (field.key === "course" && !value.college.trim()) ||
-          (field.key === "branch" && !value.course.trim());
+          (field.key === "college" && !keyOf(safeValue.university)) ||
+          (field.key === "course" && !keyOf(safeValue.college)) ||
+          (field.key === "branch" && !keyOf(safeValue.course));
+        const label = field.key === "semester" ? semesterLabel ?? field.label : field.label;
+        const maxLength =
+          field.key === "course" ? 120
+          : field.key === "batch" || field.key === "semester" ? 40
+          : 160;
 
         return (
-          <Field key={field.key} label={field.label}>
+          <Field key={field.key} label={label}>
             <Input
               id={`profile-${field.key}`}
               list={listId}
-              value={value[field.key]}
+              value={safeValue[field.key]}
+              maxLength={maxLength}
               placeholder={field.placeholder}
               autoComplete="off"
               disabled={disabled || dependsOn}
               onChange={(event) => {
-                const next = { ...value, [field.key]: event.target.value };
+                const next = { ...safeValue, [field.key]: event.target.value };
                 for (const dependent of NEXT_FIELDS[field.key]) {
                   next[dependent] = "";
                 }
