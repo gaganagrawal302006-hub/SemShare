@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
+import { SearchableInput } from "@/components/searchable-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -477,12 +478,12 @@ function UploadForm() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="upload-subject-name">Subject name</Label>
-              <Input
+              <SearchableInput
                 id="upload-subject-name"
-                list="upload-subject-suggestions"
                 value={subjectName}
-                onChange={(event) => {
-                  setSubjectName(event.target.value);
+                options={subjects.map((option) => option.label)}
+                onValueChange={(nextValue) => {
+                  setSubjectName(nextValue);
                   setUnitName("");
                 }}
                 placeholder="Type the subject name"
@@ -491,11 +492,6 @@ function UploadForm() {
                 disabled={uploading}
                 autoComplete="off"
               />
-              <datalist id="upload-subject-suggestions">
-                {subjects.map((option) => (
-                  <option key={option.id} value={option.label} />
-                ))}
-              </datalist>
               <p className="text-xs text-muted-foreground">
                 Type any subject name directly. Suggestions appear when catalogue subjects exist,
                 but choosing a suggestion is optional.
@@ -504,21 +500,16 @@ function UploadForm() {
 
             <div className="space-y-1.5">
               <Label htmlFor="upload-unit-name">Unit / chapter (optional)</Label>
-              <Input
+              <SearchableInput
                 id="upload-unit-name"
-                list="upload-unit-suggestions"
                 value={unitName}
-                onChange={(event) => setUnitName(event.target.value)}
+                options={units.map((option) => option.label)}
+                onValueChange={setUnitName}
                 placeholder="Type a unit or chapter name"
                 maxLength={160}
                 disabled={uploading}
                 autoComplete="off"
               />
-              <datalist id="upload-unit-suggestions">
-                {units.map((option) => (
-                  <option key={option.id} value={option.label} />
-                ))}
-              </datalist>
               <p className="text-xs text-muted-foreground">
                 Optional. You can type a custom unit or chapter, even when it is not listed.
               </p>
