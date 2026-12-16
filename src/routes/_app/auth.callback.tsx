@@ -74,6 +74,7 @@ function AuthCallbackPage() {
           persistSession: false,
           autoRefreshToken: false,
           detectSessionInUrl: true,
+          flowType: "implicit",
         },
       });
       try {
