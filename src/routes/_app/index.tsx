@@ -332,7 +332,7 @@ function HomePage() {
             </div>
           ) : featuredResources.length === 0 ? (
             <div className="mt-6 rounded-xl border border-dashed border-border bg-card p-10 text-center">
-              <h3 className="font-display text-lg text-foreground">Nothing published yet</h3>
+              <h3 className="font-display text-lg text-foreground">No resources available yet</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 Be the first to contribute. Upload your notes, previous-year papers or assignments
                 and publish them to the library.
