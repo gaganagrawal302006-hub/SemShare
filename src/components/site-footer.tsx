@@ -23,7 +23,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-slate-950 text-slate-300">
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="max-w-sm sm:col-span-2 lg:col-span-1">
             <SiteBrand withTagline className="text-white" />
             <p className="mt-4 text-sm leading-relaxed text-slate-400">
@@ -43,6 +43,12 @@ export function SiteFooter() {
                 {link.label}
               </Link>
             ))}
+          </nav>
+
+          <nav className="flex flex-col gap-3" aria-label="Information">
+            <h2 className={FOOTER_HEADING_CLASS}>Information</h2>
+            <Link to="/about" className={FOOTER_LINK_CLASS}>About SemShare</Link>
+            <Link to="/privacy" className={FOOTER_LINK_CLASS}>Privacy Policy</Link>
           </nav>
 
           <AccountFooterLinks />
