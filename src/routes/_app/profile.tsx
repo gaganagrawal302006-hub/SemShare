@@ -36,12 +36,12 @@ function ProfilePage() {
 
   const [displayName, setDisplayName] = useState("");
   const [academic, setAcademic] = useState<AcademicSelection>({
-    universityId: "",
-    collegeId: "",
-    courseId: "",
-    branchId: "",
-    batchId: "",
-    semesterId: "",
+    university: "",
+    college: "",
+    course: "",
+    branch: "",
+    batch: "",
+    semester: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -54,12 +54,12 @@ function ProfilePage() {
     }
     setDisplayName(profile.displayName);
     setAcademic({
-      universityId: profile.universityId ?? "",
-      collegeId: profile.collegeId ?? "",
-      courseId: profile.courseId ?? "",
-      branchId: profile.branchId ?? "",
-      batchId: profile.batchId ?? "",
-      semesterId: profile.semesterId ?? "",
+      university: profile.academic.university,
+      college: profile.academic.college,
+      course: profile.academic.course,
+      branch: profile.academic.branch,
+      batch: profile.academic.batch,
+      semester: profile.academic.semester,
     });
   }, [profile]);
 
@@ -72,12 +72,18 @@ function ProfilePage() {
     try {
       await updateProfile({
         display_name: displayName.trim() || "New member",
-        university_id: academic.universityId || null,
-        college_id: academic.collegeId || null,
-        course_id: academic.courseId || null,
-        branch_id: academic.branchId || null,
-        batch_id: academic.batchId || null,
-        semester_id: academic.semesterId || null,
+        university_id: null,
+        college_id: null,
+        course_id: null,
+        branch_id: null,
+        batch_id: null,
+        semester_id: null,
+        university_name: academic.university.trim() || null,
+        college_name: academic.college.trim() || null,
+        course_name: academic.course.trim() || null,
+        branch_name: academic.branch.trim() || null,
+        batch_label: academic.batch.trim() || null,
+        semester_label: academic.semester.trim() || null,
       });
       setSaved(true);
     } catch (saveError) {
