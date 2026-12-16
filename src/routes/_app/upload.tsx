@@ -348,76 +348,74 @@ function UploadForm() {
           </Alert>
         ) : null}
 
-        <div className="space-y-3 rounded-xl border-2 border-primary/25 bg-primary/5 p-4 shadow-sm sm:p-5">
+        <section
+          aria-labelledby="upload-visibility-heading"
+          className="space-y-4 rounded-xl border-2 border-primary bg-primary/5 p-4 shadow-sm sm:p-5"
+        >
           <div>
-            <h2 className="text-sm font-semibold text-foreground">Choose visibility before you upload</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Publishing makes the resource visible to every student in the library and in Browse. A
-              draft stays private to you until you publish it from your dashboard.
+            <p className="text-xs font-bold uppercase tracking-wide text-primary">Step 1 · Visibility</p>
+            <h2 id="upload-visibility-heading" className="mt-1 text-base font-bold text-foreground">
+              Choose how to upload your resource
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Select one of these two options before submitting.
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              aria-pressed={!publishNow}
-              disabled={uploading}
-              onClick={() => {
-                setPublishNow(false);
-                setError("");
-              }}
-              className={cn(
-                "flex w-full cursor-pointer items-start gap-3 rounded-xl border-2 p-4 text-left transition-colors",
-                !publishNow
-                  ? "border-primary/60 bg-background shadow-sm"
-                  : "border-border bg-card hover:border-primary/40",
-                uploading && "cursor-not-allowed opacity-60",
-              )}
-            >
-              <span className="space-y-0.5">
-                <span className="block text-sm font-semibold text-foreground">Save as draft</span>
-                <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Keep this resource private. Only you can see it until you publish it later.
+          <fieldset className="grid gap-3 sm:grid-cols-2">
+            <legend className="sr-only">Resource visibility</legend>
+            <label className={cn(
+              "flex min-h-24 cursor-pointer items-start gap-3 rounded-xl border-2 bg-card p-4",
+              !publishNow ? "border-primary ring-1 ring-primary/20" : "border-border hover:border-primary/50",
+              uploading && "cursor-not-allowed opacity-60",
+            )}>
+              <input
+                type="radio"
+                name="upload-visibility"
+                value="draft"
+                checked={!publishNow}
+                onChange={() => { setPublishNow(false); setError(""); }}
+                disabled={uploading}
+                className="mt-1 size-5 shrink-0 accent-primary"
+              />
+              <span>
+                <span className="block text-sm font-bold text-foreground">Save as a draft</span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                  Save privately. Only you can see it, and you can publish it later.
                 </span>
               </span>
-            </button>
+            </label>
 
-            <button
-              type="button"
-              aria-pressed={publishNow}
-              disabled={uploading}
-              onClick={() => {
-                setPublishNow(true);
-                setError("");
-              }}
-              className={cn(
-                "flex w-full cursor-pointer items-start gap-3 rounded-xl border-2 p-4 text-left transition-colors",
-                publishNow
-                  ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary/20"
-                  : "border-border bg-card hover:border-primary/40",
-                uploading && "cursor-not-allowed opacity-60",
-              )}
-            >
-              <span className="space-y-0.5">
-                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <label className={cn(
+              "flex min-h-24 cursor-pointer items-start gap-3 rounded-xl border-2 bg-card p-4",
+              publishNow ? "border-primary bg-primary/10 ring-1 ring-primary/20" : "border-border hover:border-primary/50",
+              uploading && "cursor-not-allowed opacity-60",
+            )}>
+              <input
+                type="radio"
+                name="upload-visibility"
+                value="publish"
+                checked={publishNow}
+                onChange={() => { setPublishNow(true); setError(""); }}
+                disabled={uploading}
+                className="mt-1 size-5 shrink-0 accent-primary"
+              />
+              <span>
+                <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-foreground">
                   Publish immediately
-                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                    Go live
-                  </span>
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">GO LIVE</span>
                 </span>
-                <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Make this resource visible to students in Browse as soon as the upload completes.
+                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                  Make it available to other students after the upload completes.
                 </span>
               </span>
-            </button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            After selecting an option, use the submit button below. It changes to
-            <span className="font-semibold text-foreground"> Publish resource </span>
-            when Publish immediately is selected.
-          </p>
-        </div>
+            </label>
+          </fieldset>
 
+          <p className="rounded-lg bg-background px-3 py-2 text-xs font-medium text-foreground" role="status" aria-live="polite">
+            Selected: {publishNow ? "Publish immediately" : "Save as a draft"}
+          </p>
+        </section>
 
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -587,7 +585,11 @@ function UploadForm() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
+        <div className="space-y-3 border-t border-border pt-5">
+          <p className="text-sm font-semibold text-foreground">
+            Selected option: <span className="text-primary">{publishNow ? "Publish immediately" : "Save as a draft"}</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={uploading}>
             {uploading ? (
               <Loader2 className="size-4 animate-spin" />
@@ -599,6 +601,7 @@ function UploadForm() {
           <Button asChild variant="outline">
             <Link to="/dashboard">Go to dashboard</Link>
           </Button>
+          </div>
         </div>
       </form>
 
