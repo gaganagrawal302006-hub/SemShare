@@ -7,6 +7,7 @@ import { AcademicPathSelects, type AcademicSelection } from "@/components/academ
 import { SearchableInput } from "@/components/searchable-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -318,22 +319,24 @@ function UploadForm() {
           </Alert>
         ) : null}
 
-        {created ? (
-          <Alert>
-            <CheckCircle2 className="size-4" aria-hidden="true" />
-            <AlertTitle>{uploadResultFeedback(created.status).title}</AlertTitle>
-            <AlertDescription>
-              {uploadResultFeedback(created.status).body}{" "}
-              <Link
-                to="/resource/$id"
-                params={{ id: created.id }}
-                className="font-medium underline underline-offset-4"
-              >
-                Open the resource
-              </Link>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        <Dialog open={Boolean(created)} onOpenChange={(open) => { if (!open) setCreated(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{created ? uploadResultFeedback(created.status).title : "Upload complete"}</DialogTitle>
+              <DialogDescription>
+                {created ? uploadResultFeedback(created.status).body : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setCreated(null)}>Close</Button>
+              {created ? (
+                <Button asChild>
+                  <Link to="/resource/$id" params={{ id: created.id }}>Open resource</Link>
+                </Button>
+              ) : null}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {profileIncomplete ? (
           <Alert>
