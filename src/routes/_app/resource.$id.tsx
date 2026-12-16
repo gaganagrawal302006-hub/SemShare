@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  ArrowLeft,
+  ArrowLeft,\n  BookOpen,
   ArrowUpRight,
   CalendarDays,
   Clock,
