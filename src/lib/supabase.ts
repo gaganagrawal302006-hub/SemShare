@@ -11,9 +11,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * Only public values belong here. Never put a service-role key in a VITE_*
  * variable: everything Vite inlines is shipped to the browser.
  *
- * When the project is not configured yet the app keeps working against the
- * bundled demo fixtures instead of throwing, so this module never returns a
- * half-built client.
+ * When the project is not configured yet the app still renders, but every
+ * Supabase-backed read returns empty and shows an honest "not connected" state
+ * instead of invented data.
  */
 
 function readEnv(key: string): string | undefined {

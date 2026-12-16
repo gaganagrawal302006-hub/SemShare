@@ -1,8 +1,8 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, Menu, Settings, UserRound } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Menu, Settings, UserRound } from "lucide-react";
 
+import { HeaderAvatarButton } from "@/components/avatar-upload";
 import { SiteBrand } from "@/components/site-brand";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -67,7 +67,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           {!isSupabaseConfigured ? (
             <span className="hidden rounded-md border border-dashed border-border px-2 py-1 text-[11px] font-medium text-muted-foreground xl:inline-block">
-              Prototype · demo library
+              Prototype build
             </span>
           ) : null}
 
@@ -144,57 +144,56 @@ function AccountMenu() {
   const name = profile?.displayName ?? user.email ?? "Account";
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-2">
-          <Avatar className="size-6">
-            {profile?.avatarUrl ? <AvatarImage src={profile.avatarUrl} alt="" /> : null}
-            <AvatarFallback className="text-[10px] font-semibold uppercase">
-              {name.slice(0, 1)}
-            </AvatarFallback>
-          </Avatar>
-          <span className="hidden max-w-[8rem] truncate sm:inline">{name}</span>
-          <UserRound className="size-4 sm:hidden" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm font-medium text-foreground">{name}</span>
-          {user.email ? (
-            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
-          ) : null}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/dashboard" className="cursor-pointer">
-            <LayoutDashboard className="size-4" />
-            My Dashboard
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/profile" className="cursor-pointer">
-            <UserRound className="size-4" />
-            My Profile
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/settings" className="cursor-pointer">
-            <Settings className="size-4" />
-            Account Settings
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="cursor-pointer"
-          onSelect={() => {
-            void signOut().then(() => router.history.push("/"));
-          }}
-        >
-          <LogOut className="size-4" />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="flex items-center gap-1">
+      <HeaderAvatarButton />
+      <span className="hidden max-w-[8rem] truncate text-sm font-medium text-foreground sm:inline">
+        {name}
+      </span>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Account menu">
+            <ChevronDown className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="font-normal">
+            <span className="block truncate text-sm font-medium text-foreground">{name}</span>
+            {user.email ? (
+              <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+            ) : null}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/dashboard" className="cursor-pointer">
+              <LayoutDashboard className="size-4" />
+              My Dashboard
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/profile" className="cursor-pointer">
+              <UserRound className="size-4" />
+              My Profile
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/settings" className="cursor-pointer">
+              <Settings className="size-4" />
+              Account Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="cursor-pointer"
+            onSelect={() => {
+              void signOut().then(() => router.history.push("/"));
+            }}
+          >
+            <LogOut className="size-4" />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 

@@ -1,17 +1,36 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Compass, Settings, UserRound } from "lucide-react";
-import { useMemo } from "react";
+import {
+  AlertTriangle,
+  Compass,
+  Eye,
+  Loader2,
+  Settings,
+  Trash2,
+  Upload,
+  UserRound,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { AccountPage } from "@/components/account-page";
-import { ResourceCard } from "@/components/resource-card";
+import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { VerificationBadge } from "@/components/verification-badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth, type AppProfile } from "@/lib/auth-context";
-import { RESOURCE_STATUSES, type Resource, type ResourceStatus } from "@/lib/resource-data";
-import { useOwnResources } from "@/lib/resource-queries";
+import {
+  formatFileSize,
+  RESOURCE_STATUSES,
+  type Resource,
+  type ResourceStatus,
+} from "@/lib/resource-data";
+import {
+  useDeleteResource,
+  useOwnResources,
+  useUpdateResourceStatus,
+} from "@/lib/resource-queries";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -20,7 +39,7 @@ export const Route = createFileRoute("/_app/dashboard")({
       { title: "Dashboard — SemShare" },
       {
         name: "description",
-        content: "Your SemShare account, academic path and contributed resources in one place.",
+        content: "Your SemShare account, academic path and uploaded resources in one place.",
       },
     ],
   }),
@@ -29,7 +48,13 @@ export const Route = createFileRoute("/_app/dashboard")({
 
 function DashboardPage() {
   const { user, profile, profileLoading } = useAuth();
-  const ownResources = useOwnResources(user?.id ?? null);
+  const {
+    resources: ownResources,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useOwnResources(user?.id ?? null);
 
   // Only ever counts the signed-in user's own resources; nothing is inferred.
   const statusCounts = useMemo(() => {
@@ -43,14 +68,13 @@ function DashboardPage() {
     return counts;
   }, [ownResources]);
 
-  const recentResources = ownResources.slice(0, 3);
   const displayName = profile?.displayName ?? user?.email ?? "there";
 
   return (
     <AccountPage
       eyebrow="Dashboard"
       title="Welcome back"
-      description="A snapshot of your account, academic path and contributions."
+      description="A snapshot of your account, academic path and uploaded resources."
     >
       {profileLoading && !profile ? (
         <div className="space-y-3" role="status" aria-label="Loading your dashboard">
@@ -62,7 +86,13 @@ function DashboardPage() {
           <div className="space-y-6">
             <ProfileSummary displayName={displayName} email={user?.email ?? ""} profile={profile} />
             <AcademicInfo profile={profile} />
-            <RecentlyContributed resources={recentResources} />
+            <MyUploads
+              resources={ownResources}
+              isPending={isPending}
+              isError={isError}
+              error={error}
+              refetch={refetch}
+            />
           </div>
 
           <div className="space-y-6">
@@ -160,6 +190,208 @@ function AcademicInfo({ profile }: { profile: AppProfile | null }) {
   );
 }
 
+function MyUploads({
+  resources,
+  isPending,
+  isError,
+  error,
+  refetch,
+}: {
+  resources: Resource[];
+  isPending: boolean;
+  isError: boolean;
+  error: Error | null;
+  refetch: () => void;
+}) {
+  return (
+    <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-foreground">My uploads</h2>
+        <Button asChild size="sm">
+          <Link to="/upload">
+            <Upload className="size-4" />
+            Upload
+          </Link>
+        </Button>
+      </div>
+
+      {isError ? (
+        <Alert variant="destructive" className="mt-4">
+          <AlertTriangle className="size-4" aria-hidden="true" />
+          <AlertDescription>
+            {error?.message ?? "Your uploads could not be loaded."}{" "}
+            <button
+              type="button"
+              onClick={refetch}
+              className="cursor-pointer font-medium underline underline-offset-4"
+            >
+              Try again
+            </button>
+          </AlertDescription>
+        </Alert>
+      ) : isPending ? (
+        <div className="mt-4 space-y-3" role="status" aria-label="Loading your uploads">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      ) : resources.length === 0 ? (
+        <div className="mt-4 rounded-lg border border-dashed border-border p-6 text-center">
+          <p className="text-sm font-medium text-foreground">Nothing uploaded yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+            Upload your notes, previous-year papers or assignments as PDFs. You can publish them
+            once they are in your account.
+          </p>
+          <Button asChild size="sm" className="mt-4">
+            <Link to="/upload">Upload your first resource</Link>
+          </Button>
+        </div>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {resources.map((resource) => (
+            <li key={resource.id}>
+              <OwnResourceRow resource={resource} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function OwnResourceRow({ resource }: { resource: Resource }) {
+  const statusMutation = useUpdateResourceStatus();
+  const deleteMutation = useDeleteResource();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [error, setError] = useState("");
+
+  const changeStatus = async (status: ResourceStatus) => {
+    setError("");
+    try {
+      await statusMutation.mutateAsync({ id: resource.id, status });
+    } catch (statusError) {
+      setError(statusError instanceof Error ? statusError.message : "The status could not change.");
+    }
+  };
+
+  const remove = async () => {
+    setError("");
+    try {
+      const result = await deleteMutation.mutateAsync({
+        id: resource.id,
+        storagePath: resource.storagePath,
+      });
+      if (result.storageCleanupFailed) {
+        setError("The record was deleted, but its file could not be removed from storage.");
+      }
+    } catch (deleteError) {
+      setConfirmingDelete(false);
+      setError(
+        deleteError instanceof Error ? deleteError.message : "Could not delete this upload.",
+      );
+    }
+  };
+
+  const sizeLabel = formatFileSize(resource.sizeBytes);
+
+  return (
+    <div className="rounded-lg border bg-background p-4">
+      <div className="flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+          <ResourceTypeIcon type={resource.type} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/resource/$id"
+              params={{ id: resource.id }}
+              className="truncate text-sm font-semibold text-foreground underline-offset-4 hover:underline"
+            >
+              {resource.title}
+            </Link>
+            <Badge
+              variant="outline"
+              className={
+                resource.status === "Published"
+                  ? "border-transparent bg-primary/10 text-primary"
+                  : "border-transparent bg-muted text-muted-foreground"
+              }
+            >
+              {resource.status}
+            </Badge>
+          </div>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {resource.type}
+            {resource.subject ? ` · ${resource.subject}` : ""}
+            {resource.semester ? ` · ${resource.semester}` : ""}
+            {sizeLabel ? ` · ${sizeLabel}` : ""}
+          </p>
+        </div>
+      </div>
+
+      {error ? (
+        <p className="mt-3 text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button asChild size="sm" variant="outline">
+          <Link to="/resource/$id" params={{ id: resource.id }}>
+            <Eye className="size-3.5" />
+            Details
+          </Link>
+        </Button>
+
+        {resource.status === "Published" ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={statusMutation.isPending}
+            onClick={() => void changeStatus("Unpublished")}
+          >
+            Unpublish
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            disabled={statusMutation.isPending}
+            onClick={() => void changeStatus("Published")}
+          >
+            {statusMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
+            Publish
+          </Button>
+        )}
+
+        {confirmingDelete ? (
+          <span className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => void remove()}
+            >
+              {deleteMutation.isPending ? "Deleting…" : "Confirm delete"}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={deleteMutation.isPending}
+              onClick={() => setConfirmingDelete(false)}
+            >
+              Cancel
+            </Button>
+          </span>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => setConfirmingDelete(true)}>
+            <Trash2 className="size-3.5" />
+            Delete
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ContributionSummary({
   counts,
   total,
@@ -192,36 +424,9 @@ function ContributionSummary({
 
       {total === 0 ? (
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          You haven't contributed a resource yet. Anything you add in future will be counted here.
+          You haven't uploaded a resource yet. Anything you add will be counted here.
         </p>
       ) : null}
-    </section>
-  );
-}
-
-function RecentlyContributed({ resources }: { resources: Resource[] }) {
-  return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">Recently contributed</h2>
-        <Badge variant="outline" className="font-medium text-muted-foreground">
-          {resources.length}
-        </Badge>
-      </div>
-      {resources.length === 0 ? (
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Nothing here yet. Drafts, items under review and published resources will all appear in
-          this list.
-        </p>
-      ) : (
-        <ul className="mt-4 space-y-3">
-          {resources.map((resource) => (
-            <li key={resource.id}>
-              <ResourceCard resource={resource} />
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }
@@ -231,6 +436,12 @@ function QuickLinks() {
     <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
       <h2 className="text-sm font-semibold text-foreground">Quick links</h2>
       <div className="mt-3 flex flex-col gap-2">
+        <Button asChild className="justify-start">
+          <Link to="/upload">
+            <Upload className="size-4" />
+            Upload a resource
+          </Link>
+        </Button>
         <Button asChild variant="outline" className="justify-start">
           <Link to="/browse" search={DEFAULT_BROWSE_SEARCH}>
             <Compass className="size-4" />
@@ -250,10 +461,6 @@ function QuickLinks() {
           </Link>
         </Button>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Uploading new resources isn't available yet — contributing arrives with a later phase, so no
-        upload button is shown until it is wired up.
-      </p>
     </section>
   );
 }

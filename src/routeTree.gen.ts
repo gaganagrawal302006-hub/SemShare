@@ -19,6 +19,7 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppResetPasswordRouteImport } from './routes/_app/reset-password'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSignupRouteImport } from './routes/_app/signup'
+import { Route as AppUploadRouteImport } from './routes/_app/upload'
 import { Route as AppAuthCallbackRouteImport } from './routes/_app/auth.callback'
 import { Route as AppResourceIdRouteImport } from './routes/_app/resource.$id'
 
@@ -71,6 +72,11 @@ const AppSignupRoute = AppSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUploadRoute = AppUploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAuthCallbackRoute = AppAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof AppResetPasswordRoute
   '/settings': typeof AppSettingsRoute
   '/signup': typeof AppSignupRoute
+  '/upload': typeof AppUploadRoute
   '/auth/callback': typeof AppAuthCallbackRoute
   '/resource/$id': typeof AppResourceIdRoute
 }
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof AppResetPasswordRoute
   '/settings': typeof AppSettingsRoute
   '/signup': typeof AppSignupRoute
+  '/upload': typeof AppUploadRoute
   '/': typeof AppIndexRoute
   '/auth/callback': typeof AppAuthCallbackRoute
   '/resource/$id': typeof AppResourceIdRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/_app/reset-password': typeof AppResetPasswordRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/signup': typeof AppSignupRoute
+  '/_app/upload': typeof AppUploadRoute
   '/_app/': typeof AppIndexRoute
   '/_app/auth/callback': typeof AppAuthCallbackRoute
   '/_app/resource/$id': typeof AppResourceIdRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/signup'
+    | '/upload'
     | '/auth/callback'
     | '/resource/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/signup'
+    | '/upload'
     | '/'
     | '/auth/callback'
     | '/resource/$id'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/_app/reset-password'
     | '/_app/settings'
     | '/_app/signup'
+    | '/_app/upload'
     | '/_app/'
     | '/_app/auth/callback'
     | '/_app/resource/$id'
@@ -242,6 +254,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSignupRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/upload': {
+      id: '/_app/upload'
+      path: '/upload'
+      fullPath: '/upload'
+      preLoaderRoute: typeof AppUploadRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/auth/callback': {
       id: '/_app/auth/callback'
       path: '/auth/callback'
@@ -268,6 +287,7 @@ interface AppRouteChildren {
   AppResetPasswordRoute: typeof AppResetPasswordRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSignupRoute: typeof AppSignupRoute
+  AppUploadRoute: typeof AppUploadRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAuthCallbackRoute: typeof AppAuthCallbackRoute
   AppResourceIdRoute: typeof AppResourceIdRoute
@@ -282,6 +302,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppResetPasswordRoute: AppResetPasswordRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSignupRoute: AppSignupRoute,
+  AppUploadRoute: AppUploadRoute,
   AppIndexRoute: AppIndexRoute,
   AppAuthCallbackRoute: AppAuthCallbackRoute,
   AppResourceIdRoute: AppResourceIdRoute,

@@ -4,10 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
+import { ProfileAvatarEditor } from "@/components/avatar-upload";
 import { ResourceCard } from "@/components/resource-card";
 import { VerificationBadge } from "@/components/verification-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,10 +32,9 @@ export const Route = createFileRoute("/_app/profile")({
 
 function ProfilePage() {
   const { user, profile, profileLoading, updateProfile, signOut } = useAuth();
-  const ownResources = useOwnResources(user?.id ?? null);
+  const { resources: ownResources } = useOwnResources(user?.id ?? null);
 
   const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
   const [academic, setAcademic] = useState<AcademicSelection>({
     universityId: "",
     collegeId: "",
@@ -54,7 +53,6 @@ function ProfilePage() {
       return;
     }
     setDisplayName(profile.displayName);
-    setAvatarUrl(profile.avatarUrl ?? "");
     setAcademic({
       universityId: profile.universityId ?? "",
       collegeId: profile.collegeId ?? "",
@@ -74,7 +72,6 @@ function ProfilePage() {
     try {
       await updateProfile({
         display_name: displayName.trim() || "New member",
-        avatar_url: avatarUrl.trim() || null,
         university_id: academic.universityId || null,
         college_id: academic.collegeId || null,
         course_id: academic.courseId || null,
@@ -136,41 +133,19 @@ function ProfilePage() {
                 </Alert>
               ) : null}
 
-              <div className="flex items-center gap-3">
-                <Avatar className="size-12">
-                  {avatarUrl.trim() ? <AvatarImage src={avatarUrl.trim()} alt="" /> : null}
-                  <AvatarFallback className="text-sm font-semibold uppercase">
-                    {(displayName.trim() || "?").slice(0, 1)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {displayName.trim() || "Your name"}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
-                </div>
+              <div className="space-y-2">
+                <ProfileAvatarEditor />
+                <p className="truncate text-xs text-muted-foreground">Signed in as {user?.email}</p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="profile-name">Display name</Label>
-                  <Input
-                    id="profile-name"
-                    value={displayName}
-                    onChange={(event) => setDisplayName(event.target.value)}
-                    maxLength={80}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="profile-avatar">Profile photo URL</Label>
-                  <Input
-                    id="profile-avatar"
-                    type="url"
-                    placeholder="https://…"
-                    value={avatarUrl}
-                    onChange={(event) => setAvatarUrl(event.target.value)}
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-name">Display name</Label>
+                <Input
+                  id="profile-name"
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  maxLength={80}
+                />
               </div>
 
               <div className="space-y-3 border-t border-border pt-5">

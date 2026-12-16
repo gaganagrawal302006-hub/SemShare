@@ -1,74 +1,138 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { DEMO_RESOURCES, isResourceDiscoverable, type Resource } from "./resource-data";
+import type { Resource, ResourceStatus } from "./resource-data";
 import {
+  createLinkedResource,
+  createUploadedResource,
+  deleteResource,
   fetchOwnResources,
-  fetchPublishedResourceById,
+  fetchResourceForViewer,
   fetchPublishedResources,
-  type ResourceSource,
+  setResourceStatus,
+  type NewResourceInput,
 } from "./resources-service";
 
 /**
  * React Query wrappers around the resource service.
  *
- * The bundled demo set is supplied as `initialData`, so server rendering and
- * the first client render always show the same content (no hydration mismatch)
- * and the page is never blank. When a Supabase project is configured the query
- * refreshes in the background and the view swaps to live data.
+ * There is no seeded or placeholder data: a query starts empty, shows a loading
+ * state, and surfaces a real error when the backend fails.
  */
 
-const DEMO_PUBLISHED_RESOURCES = DEMO_RESOURCES.filter(isResourceDiscoverable);
+const RESOURCE_QUERY_ROOT = ["resources"] as const;
 
 export interface PublishedResourcesState {
   resources: Resource[];
-  source: ResourceSource;
-}
-
-export function usePublishedResources(): PublishedResourcesState {
-  const query = useQuery({
-    queryKey: ["resources", "published"],
-    queryFn: fetchPublishedResources,
-    initialData: { resources: DEMO_PUBLISHED_RESOURCES, source: "demo" as const },
-  });
-
-  return { resources: query.data.resources, source: query.data.source };
-}
-
-export interface PublishedResourceState {
-  resource: Resource | undefined;
-  source: ResourceSource | undefined;
   isPending: boolean;
+  isError: boolean;
+  error: Error | null;
+  refetch: () => void;
 }
 
-export function usePublishedResource(id: string): PublishedResourceState {
-  const demoMatch = DEMO_PUBLISHED_RESOURCES.find((resource) => resource.id === id);
-
+export function usePublishedResources(viewerId: string | null): PublishedResourcesState {
   const query = useQuery({
-    queryKey: ["resources", "published", id],
-    queryFn: () => fetchPublishedResourceById(id),
-    // Only seed when the demo set actually has this id, so an unknown or
-    // database id shows a loading state instead of a wrong "not found".
-    ...(demoMatch ? { initialData: { resource: demoMatch, source: "demo" as const } } : {}),
+    queryKey: [...RESOURCE_QUERY_ROOT, "published", viewerId],
+    queryFn: () => fetchPublishedResources(viewerId),
   });
 
   return {
-    resource: query.data?.resource,
-    source: query.data?.source,
+    resources: query.data ?? [],
     isPending: query.isPending,
+    isError: query.isError,
+    error: (query.error as Error | null) ?? null,
+    refetch: () => void query.refetch(),
   };
 }
 
-/**
- * The signed-in user's own resources, including drafts and items awaiting
- * review. Stays empty until a user id is available.
- */
-export function useOwnResources(userId: string | null): Resource[] {
+export interface ResourceDetailState {
+  resource: Resource | null;
+  isPending: boolean;
+  isError: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+export function useResourceDetail(id: string, viewerId: string | null): ResourceDetailState {
   const query = useQuery({
-    queryKey: ["resources", "mine", userId],
-    queryFn: () => fetchOwnResources(userId as string),
-    enabled: Boolean(userId),
-    initialData: [] as Resource[],
+    queryKey: [...RESOURCE_QUERY_ROOT, "detail", id, viewerId],
+    queryFn: () => fetchResourceForViewer(id, viewerId),
+    enabled: Boolean(id),
   });
 
-  return query.data;
+  return {
+    resource: query.data ?? null,
+    isPending: query.isPending,
+    isError: query.isError,
+    error: (query.error as Error | null) ?? null,
+    refetch: () => void query.refetch(),
+  };
+}
+
+export interface OwnResourcesState {
+  resources: Resource[];
+  isPending: boolean;
+  isError: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+/** The signed-in user's own resources, drafts included. */
+export function useOwnResources(userId: string | null): OwnResourcesState {
+  const query = useQuery({
+    queryKey: [...RESOURCE_QUERY_ROOT, "mine", userId],
+    queryFn: () => fetchOwnResources(userId as string),
+    enabled: Boolean(userId),
+  });
+
+  return {
+    resources: query.data ?? [],
+    isPending: Boolean(userId) && query.isPending,
+    isError: query.isError,
+    error: (query.error as Error | null) ?? null,
+    refetch: () => void query.refetch(),
+  };
+}
+
+function useInvalidateResources() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: RESOURCE_QUERY_ROOT });
+}
+
+export interface CreateResourceVariables {
+  input: NewResourceInput;
+  file?: File | null;
+  onProgress?: (percent: number) => void;
+}
+
+/** Creates a resource, uploading the file first when one is supplied. */
+export function useCreateResource() {
+  const invalidate = useInvalidateResources();
+  return useMutation({
+    mutationFn: ({ input, file, onProgress }: CreateResourceVariables) =>
+      file ? createUploadedResource(input, file, onProgress) : createLinkedResource(input),
+    onSuccess: () => {
+      void invalidate();
+    },
+  });
+}
+
+export function useUpdateResourceStatus() {
+  const invalidate = useInvalidateResources();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: ResourceStatus }) =>
+      setResourceStatus(id, status),
+    onSuccess: () => {
+      void invalidate();
+    },
+  });
+}
+
+export function useDeleteResource() {
+  const invalidate = useInvalidateResources();
+  return useMutation({
+    mutationFn: (resource: Pick<Resource, "id" | "storagePath">) => deleteResource(resource),
+    onSuccess: () => {
+      void invalidate();
+    },
+  });
 }

@@ -29,7 +29,7 @@ const DELETE_PHRASE = "DELETE";
 
 function SettingsPage() {
   const { user } = useAuth();
-  const ownResources = useOwnResources(user?.id ?? null);
+  const { resources: ownResources } = useOwnResources(user?.id ?? null);
 
   return (
     <AccountPage

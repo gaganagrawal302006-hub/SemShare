@@ -129,3 +129,43 @@ export function fetchSemesters(): Promise<AcademicOption[]> {
     client.from("semesters").select("id, label").order("number"),
   ).then(toLabelledOptions);
 }
+
+/** Subjects taught in a branch for one semester, used by the upload form. */
+export function fetchSubjects(branchId: string, semesterId: string): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client || !branchId || !semesterId) {
+    return Promise.resolve([]);
+  }
+  return run<NamedRow>("subjects", () =>
+    client
+      .from("subjects")
+      .select("id, name")
+      .eq("branch_id", branchId)
+      .eq("semester_id", semesterId)
+      .order("name"),
+  ).then(toNamedOptions);
+}
+
+interface UnitRow {
+  id: string;
+  number: number | null;
+  title: string | null;
+}
+
+/** Units of a subject, labelled with their position. */
+export function fetchUnits(subjectId: string): Promise<AcademicOption[]> {
+  const client = getSupabaseClient();
+  if (!client || !subjectId) {
+    return Promise.resolve([]);
+  }
+  return run<UnitRow>("units", () =>
+    client.from("units").select("id, number, title").eq("subject_id", subjectId).order("number"),
+  ).then((rows) =>
+    rows
+      .filter((row) => Boolean(row.title))
+      .map((row) => ({
+        id: row.id,
+        label: row.number ? `${row.number}. ${row.title}` : (row.title as string),
+      })),
+  );
+}

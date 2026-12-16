@@ -76,22 +76,23 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SemShare — Resources for your curriculum" },
+      { title: "SemShare — Share and find study material" },
       {
         name: "description",
-        content: "Find and share course resources organized around your curriculum.",
+        content:
+          "SemShare is a curriculum-aware study-material library where college students share notes, previous-year papers, assignments and practical material.",
       },
       { name: "author", content: "SemShare" },
-      { property: "og:title", content: "SemShare — Resources for your curriculum" },
+      { property: "og:title", content: "SemShare — Share and find study material" },
       {
         property: "og:description",
-        content: "Find and share course resources organized around your curriculum.",
+        content:
+          "SemShare is a curriculum-aware study-material library where college students share notes, previous-year papers, assignments and practical material.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -101,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", type: "image/svg+xml", href: "/icon.svg" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),

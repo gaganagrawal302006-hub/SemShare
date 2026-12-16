@@ -1,37 +1,40 @@
 import {
-  DEMO_RESOURCES,
-  isResourceDiscoverable,
+  formatFileSize,
   type Resource,
   type ResourceStatus,
   type ResourceType,
 } from "./resource-data";
-import { getSupabaseClient } from "./supabase";
+import { getSupabaseClient, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "./supabase";
 
 /**
- * Reads public resources from Supabase and maps the normalised rows back onto
- * the app's existing `Resource` view model, so browse, detail and home keep
- * working unchanged.
+ * Reads and writes real resources in the SemShare Supabase project.
  *
- * When the project is not configured (or a request fails) the bundled demo
- * fixtures are returned instead. `source` tells the caller which one it got, so
- * the UI can be honest about it.
+ * There is no fallback data: when the project is unreachable or a query fails
+ * the error is propagated so the UI can show an honest error state instead of
+ * invented resources.
  */
 
-export type ResourceSource = "supabase" | "demo";
+export const RESOURCE_FILE_BUCKET = "resource-files";
 
-export interface ResourceListResult {
-  resources: Resource[];
-  source: ResourceSource;
-}
+/** Must stay in step with the bucket's own file size limit. */
+export const MAX_RESOURCE_FILE_BYTES = 25 * 1024 * 1024;
 
-export interface ResourceDetailResult {
-  resource: Resource | undefined;
-  source: ResourceSource;
-}
+export const ALLOWED_RESOURCE_MIME_TYPES = ["application/pdf"] as const;
+
+const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"];
 
 type DbResourceType = "notes" | "pyq" | "assignment" | "practical_material" | "youtube" | "other";
 
 type DbResourceStatus = "draft" | "pending_review" | "published" | "unpublished";
+
+export const DB_RESOURCE_TYPES: Record<ResourceType, DbResourceType> = {
+  Notes: "notes",
+  PYQ: "pyq",
+  Assignment: "assignment",
+  "Practical Material": "practical_material",
+  "YouTube Video/Playlist": "youtube",
+  Other: "other",
+};
 
 const RESOURCE_TYPE_LABELS: Record<DbResourceType, ResourceType> = {
   notes: "Notes",
@@ -49,8 +52,15 @@ const RESOURCE_STATUS_LABELS: Record<DbResourceStatus, ResourceStatus> = {
   unpublished: "Unpublished",
 };
 
-/** Contributor label for seeded rows that have no account owner. */
-const LIBRARY_CONTRIBUTOR = "SemShare library";
+const STATUS_TO_DB: Record<ResourceStatus, DbResourceStatus> = {
+  Published: "published",
+  Draft: "draft",
+  Unpublished: "unpublished",
+  "Pending Review": "pending_review",
+};
+
+/** Shown when a contributor has no public profile row to read a name from. */
+const UNKNOWN_CONTRIBUTOR = "SemShare student";
 
 interface NamedRow {
   name?: string | null;
@@ -64,24 +74,21 @@ interface TitleRow {
   title?: string | null;
 }
 
-interface ProfileRow {
-  display_name?: string | null;
-}
-
 interface TagJoinRow {
   tags?: NamedRow | NamedRow[] | null;
 }
 
 interface ResourceRow {
   id: string;
+  owner_id: string | null;
   title: string;
   description: string | null;
   resource_type: DbResourceType;
   status: DbResourceStatus;
-  owner_id: string | null;
   external_url: string | null;
-  file_name: string | null;
-  file_size_mb: number | string | null;
+  storage_path: string | null;
+  mime_type: string | null;
+  size_bytes: number | string | null;
   version: number | null;
   created_at: string;
   updated_at: string;
@@ -94,23 +101,31 @@ interface ResourceRow {
   semesters?: LabelRow | LabelRow[] | null;
   subjects?: NamedRow | NamedRow[] | null;
   units?: TitleRow | TitleRow[] | null;
-  profiles?: ProfileRow | ProfileRow[] | null;
   resource_tags?: TagJoinRow[] | null;
 }
 
-// Columns to fetch. Academic parents are embedded so the view model can show
-// names instead of foreign-key ids. Only the public display name is read from
-// profiles — never anything private.
+interface PublicProfileRow {
+  id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
+/**
+ * Columns to fetch. Contributor names come from the `public_profiles` view in a
+ * second query, because `profiles` itself is owner-only and therefore cannot be
+ * embedded from a published-resource query.
+ */
 const RESOURCE_SELECT = [
   "id",
+  "owner_id",
   "title",
   "description",
   "resource_type",
   "status",
-  "owner_id",
   "external_url",
-  "file_name",
-  "file_size_mb",
+  "storage_path",
+  "mime_type",
+  "size_bytes",
   "version",
   "created_at",
   "updated_at",
@@ -123,7 +138,6 @@ const RESOURCE_SELECT = [
   "semesters(label)",
   "subjects(name)",
   "units(title)",
-  "profiles(display_name)",
   "resource_tags(tags(name))",
 ].join(",");
 
@@ -177,7 +191,7 @@ function toTags(rows: TagJoinRow[] | null | undefined): string[] {
   return names;
 }
 
-function toFileSizeMb(value: number | string | null): number {
+function toNumber(value: number | string | null): number {
   if (value === null) {
     return 0;
   }
@@ -185,37 +199,43 @@ function toFileSizeMb(value: number | string | null): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function toResourceType(value: DbResourceType): ResourceType {
-  return RESOURCE_TYPE_LABELS[value] ?? "Other";
+function fileNameFromPath(path: string): string {
+  if (!path) {
+    return "";
+  }
+  const segments = path.split("/");
+  return segments[segments.length - 1] ?? "";
 }
 
-function toResourceStatus(value: DbResourceStatus): ResourceStatus {
-  return RESOURCE_STATUS_LABELS[value] ?? "Draft";
-}
+function mapResourceRow(
+  row: ResourceRow,
+  viewerId: string | null,
+  owners: Map<string, PublicProfileRow>,
+): Resource {
+  const storagePath = row.storage_path ?? "";
+  const owner = row.owner_id ? owners.get(row.owner_id) : undefined;
 
-function mapResourceRow(row: ResourceRow): Resource {
   return {
     id: row.id,
     title: row.title,
     description: row.description ?? "",
-    type: toResourceType(row.resource_type),
-    status: toResourceStatus(row.status),
+    type: RESOURCE_TYPE_LABELS[row.resource_type] ?? "Other",
     tags: toTags(row.resource_tags),
-    fileName: row.file_name ?? "",
-    fileSize: toFileSizeMb(row.file_size_mb),
-    externalUrl: row.external_url ?? "",
-    // Ratings, reviews and helpful votes are not modelled in Phase 3 yet, so a
-    // database-backed resource shows as unrated instead of inventing numbers.
-    rating: 0,
-    reviewCount: 0,
-    helpfulVotes: 0,
+    status: RESOURCE_STATUS_LABELS[row.status] ?? "Draft",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
     uploadDate: formatDay(row.created_at),
     updatedDate: formatDay(row.updated_at),
-    owner: embedValue(row.profiles)?.display_name ?? LIBRARY_CONTRIBUTOR,
-    // Ownership is resolved against the signed-in user elsewhere; the public
-    // feed never claims a resource belongs to the viewer.
-    isMine: false,
+    owner: owner?.display_name?.trim() || UNKNOWN_CONTRIBUTOR,
+    ownerAvatarUrl: owner?.avatar_url ?? null,
+    isMine: Boolean(viewerId && row.owner_id === viewerId),
     version: row.version ?? 1,
+    storagePath,
+    fileName: fileNameFromPath(storagePath),
+    mimeType: row.mime_type ?? "",
+    sizeBytes: toNumber(row.size_bytes),
+    hasFile: storagePath.length > 0,
+    externalUrl: row.external_url ?? "",
     university: namedValue(row.universities),
     college: namedValue(row.colleges),
     course: namedValue(row.courses),
@@ -228,26 +248,63 @@ function mapResourceRow(row: ResourceRow): Resource {
   };
 }
 
-function demoPublishedResources(): Resource[] {
-  return DEMO_RESOURCES.filter(isResourceDiscoverable);
+function readableError(error: unknown, fallback: string): string {
+  if (error && typeof error === "object" && "message" in error) {
+    const message = String((error as { message: unknown }).message ?? "").trim();
+    if (message) {
+      return `${fallback} (${message})`;
+    }
+  }
+  return fallback;
 }
 
-function demoPublishedResource(id: string): Resource | undefined {
-  return DEMO_RESOURCES.find((resource) => resource.id === id && isResourceDiscoverable(resource));
-}
-
-function warn(scope: string, error: unknown): void {
-  console.warn(`[SemShare] ${scope} — falling back to demo data.`, error);
-}
-
-export async function fetchPublishedResources(): Promise<ResourceListResult> {
+function clientOrThrow() {
   const client = getSupabaseClient();
   if (!client) {
-    return { resources: demoPublishedResources(), source: "demo" };
+    throw new Error("SemShare is not connected to its database in this browser session.");
+  }
+  return client;
+}
+
+/**
+ * Display names and avatars for the given owners, read from the restricted
+ * `public_profiles` view. A failure here only costs a contributor label, so it
+ * never fails the resource list itself.
+ */
+async function loadOwners(ownerIds: string[]): Promise<Map<string, PublicProfileRow>> {
+  const owners = new Map<string, PublicProfileRow>();
+  const unique = [...new Set(ownerIds.filter(Boolean))];
+  if (unique.length === 0) {
+    return owners;
   }
 
-  // The project has no generated database types yet, so rows are asserted to
-  // the shape listed in RESOURCE_SELECT.
+  try {
+    const client = clientOrThrow();
+    const { data, error } = await client
+      .from("public_profiles")
+      .select("id, display_name, avatar_url")
+      .in("id", unique);
+    if (error) {
+      return owners;
+    }
+    for (const row of (data as unknown as PublicProfileRow[] | null) ?? []) {
+      owners.set(row.id, row);
+    }
+  } catch {
+    // Contributor names are cosmetic; the resources themselves already loaded.
+  }
+
+  return owners;
+}
+
+async function mapRows(rows: ResourceRow[], viewerId: string | null): Promise<Resource[]> {
+  const owners = await loadOwners(rows.map((row) => row.owner_id ?? ""));
+  return rows.map((row) => mapResourceRow(row, viewerId, owners));
+}
+
+/** Published resources, newest update first. */
+export async function fetchPublishedResources(viewerId: string | null = null): Promise<Resource[]> {
+  const client = clientOrThrow();
   const { data, error } = await client
     .from("resources")
     .select(RESOURCE_SELECT)
@@ -255,52 +312,55 @@ export async function fetchPublishedResources(): Promise<ResourceListResult> {
     .order("updated_at", { ascending: false });
 
   if (error) {
-    warn("Could not read resources", error);
-    return { resources: demoPublishedResources(), source: "demo" };
+    throw new Error(readableError(error, "Could not load the resource library"));
   }
 
-  const rows = (data as unknown as ResourceRow[] | null) ?? [];
-  return { resources: rows.map(mapResourceRow), source: "supabase" };
+  return mapRows((data as unknown as ResourceRow[] | null) ?? [], viewerId);
 }
 
-export async function fetchPublishedResourceById(id: string): Promise<ResourceDetailResult> {
-  const client = getSupabaseClient();
-  if (!client) {
-    return { resource: demoPublishedResource(id), source: "demo" };
-  }
-
+/**
+ * One resource by id, as the signed-in viewer is allowed to see it.
+ *
+ * Row Level Security already limits unpublished rows to their owner, so an id
+ * the viewer cannot see simply comes back as null instead of leaking a draft.
+ */
+export async function fetchResourceForViewer(
+  id: string,
+  viewerId: string | null,
+): Promise<Resource | null> {
+  const client = clientOrThrow();
   const { data, error } = await client
     .from("resources")
     .select(RESOURCE_SELECT)
     .eq("id", id)
-    .eq("status", "published")
     .maybeSingle();
 
   if (error) {
-    // Invalid ids (for example the demo "resource-1" keys) surface as an
-    // error here; falling back keeps those links working.
-    warn("Could not read resource", error);
-    return { resource: demoPublishedResource(id), source: "demo" };
+    throw new Error(readableError(error, "Could not load this resource"));
+  }
+  if (!data) {
+    return null;
   }
 
-  const row = data as unknown as ResourceRow | null;
-  return {
-    resource: row ? mapResourceRow(row) : undefined,
-    source: "supabase",
-  };
+  const row = data as unknown as ResourceRow;
+  if (row.status !== "published" && (!viewerId || row.owner_id !== viewerId)) {
+    return null;
+  }
+
+  const [resource] = await mapRows([row], viewerId);
+  return resource ?? null;
 }
 
 /**
  * Every resource owned by the signed-in user, whatever its status. Row Level
- * Security allows an owner to read their own drafts, so this is the one place
- * unpublished content is visible outside the editor.
+ * Security lets an owner read their own drafts, so this is the only place
+ * unpublished content is visible outside the owner's own pages.
  */
 export async function fetchOwnResources(userId: string): Promise<Resource[]> {
-  const client = getSupabaseClient();
-  if (!client || !userId) {
+  if (!userId) {
     return [];
   }
-
+  const client = clientOrThrow();
   const { data, error } = await client
     .from("resources")
     .select(RESOURCE_SELECT)
@@ -308,10 +368,319 @@ export async function fetchOwnResources(userId: string): Promise<Resource[]> {
     .order("updated_at", { ascending: false });
 
   if (error) {
-    warn("Could not read your resources", error);
-    return [];
+    throw new Error(readableError(error, "Could not load your uploads"));
   }
 
-  const rows = (data as unknown as ResourceRow[] | null) ?? [];
-  return rows.map(mapResourceRow);
+  return mapRows((data as unknown as ResourceRow[] | null) ?? [], userId);
+}
+
+export interface ResourceFileValidation {
+  ok: boolean;
+  message: string;
+}
+
+/** Client-side guard mirroring the bucket's MIME and size restrictions. */
+export function validateResourceFile(file: File): ResourceFileValidation {
+  if (!(ALLOWED_RESOURCE_MIME_TYPES as readonly string[]).includes(file.type)) {
+    return { ok: false, message: "Only PDF files can be uploaded." };
+  }
+  if (file.size > MAX_RESOURCE_FILE_BYTES) {
+    return {
+      ok: false,
+      message: `This file is ${formatFileSize(file.size)}. The limit is ${formatFileSize(
+        MAX_RESOURCE_FILE_BYTES,
+      )}.`,
+    };
+  }
+  if (file.size === 0) {
+    return { ok: false, message: "That file is empty." };
+  }
+  return { ok: true, message: "" };
+}
+
+export interface ExtractedUrlValidation {
+  ok: boolean;
+  message: string;
+}
+
+/** Only https YouTube links are accepted, matching the database constraint. */
+export function validateExternalUrl(value: string): ExtractedUrlValidation {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return { ok: false, message: "Enter a full link, starting with https://" };
+  }
+  if (url.protocol !== "https:") {
+    return { ok: false, message: "Only https links are accepted." };
+  }
+  if (!YOUTUBE_HOSTS.includes(url.hostname.toLowerCase())) {
+    return { ok: false, message: "Only YouTube links are supported for linked resources." };
+  }
+  return { ok: true, message: "" };
+}
+
+function safeFileName(name: string): string {
+  const cleaned = name
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-|-$/g, "");
+  return (cleaned || "resource.pdf").slice(-120);
+}
+
+interface UploadTarget {
+  path: string;
+  accessToken: string;
+}
+
+async function prepareUpload(
+  ownerId: string,
+  resourceId: string,
+  file: File,
+): Promise<UploadTarget> {
+  const client = clientOrThrow();
+  const { data, error } = await client.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (error || !accessToken) {
+    throw new Error("Your session has expired. Sign in again before uploading.");
+  }
+  return { path: `${ownerId}/${resourceId}/${safeFileName(file.name)}`, accessToken };
+}
+
+/**
+ * Uploads one object with genuine progress reporting.
+ *
+ * supabase-js's `upload()` cannot report progress, so this posts to the same
+ * Storage endpoint directly with XMLHttpRequest.
+ */
+function uploadObject(
+  file: File,
+  target: UploadTarget,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (!SUPABASE_URL || !SUPABASE_PUBLIC_KEY) {
+      reject(new Error("SemShare is not connected to its file storage."));
+      return;
+    }
+
+    const endpoint = `${SUPABASE_URL}/storage/v1/object/${RESOURCE_FILE_BUCKET}/${encodeURI(
+      target.path,
+    )}`;
+    const request = new XMLHttpRequest();
+    request.open("POST", endpoint, true);
+    request.setRequestHeader("authorization", `Bearer ${target.accessToken}`);
+    request.setRequestHeader("apikey", SUPABASE_PUBLIC_KEY);
+    request.setRequestHeader("content-type", file.type || "application/pdf");
+    request.setRequestHeader("x-upsert", "false");
+
+    request.upload.onprogress = (event) => {
+      if (onProgress && event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) {
+        onProgress?.(100);
+        resolve();
+        return;
+      }
+      let message = `Upload failed (${request.status})`;
+      try {
+        const parsed = JSON.parse(request.responseText) as { message?: string; error?: string };
+        const detail = parsed.message ?? parsed.error;
+        if (detail) {
+          message = `Upload failed: ${detail}`;
+        }
+      } catch {
+        // Non-JSON body: keep the status-code message.
+      }
+      reject(new Error(message));
+    };
+    request.onerror = () =>
+      reject(new Error("Upload failed — check your connection and try again."));
+    request.ontimeout = () => reject(new Error("Upload timed out. Try again."));
+
+    request.send(file);
+  });
+}
+
+export interface NewResourceInput {
+  ownerId: string;
+  title: string;
+  description: string;
+  resourceType: DbResourceType;
+  universityId: string | null;
+  collegeId: string | null;
+  courseId: string | null;
+  branchId: string | null;
+  schemeId?: string | null;
+  batchId: string | null;
+  semesterId: string | null;
+  subjectId: string | null;
+  unitId?: string | null;
+  externalUrl?: string | null;
+}
+
+/**
+ * Publishes a file-backed resource.
+ *
+ * The object is uploaded first (Storage keys on the owner id in the path), then
+ * the row is inserted. If the insert fails the just-uploaded object is removed
+ * so no orphaned file is left behind.
+ */
+export async function createUploadedResource(
+  input: NewResourceInput,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<string> {
+  const validation = validateResourceFile(file);
+  if (!validation.ok) {
+    throw new Error(validation.message);
+  }
+
+  const client = clientOrThrow();
+  const resourceId = crypto.randomUUID();
+  const target = await prepareUpload(input.ownerId, resourceId, file);
+
+  await uploadObject(file, target, onProgress);
+
+  const { error } = await client.from("resources").insert({
+    id: resourceId,
+    owner_id: input.ownerId,
+    title: input.title,
+    description: input.description,
+    resource_type: input.resourceType,
+    status: "draft",
+    university_id: input.universityId,
+    college_id: input.collegeId,
+    course_id: input.courseId,
+    branch_id: input.branchId,
+    scheme_id: input.schemeId ?? null,
+    batch_id: input.batchId,
+    semester_id: input.semesterId,
+    subject_id: input.subjectId,
+    unit_id: input.unitId ?? null,
+    external_url: null,
+    storage_path: target.path,
+    mime_type: file.type,
+    size_bytes: file.size,
+  });
+
+  if (error) {
+    // Roll back the upload so a failed insert cannot leave an orphaned object.
+    try {
+      await client.storage.from(RESOURCE_FILE_BUCKET).remove([target.path]);
+    } catch {
+      // Best effort: report the insert failure, which is the actionable one.
+    }
+    throw new Error(readableError(error, "The file uploaded but its record could not be saved"));
+  }
+
+  return resourceId;
+}
+
+/** Creates a link-only resource (validated HTTPS YouTube URL). */
+export async function createLinkedResource(input: NewResourceInput): Promise<string> {
+  const url = (input.externalUrl ?? "").trim();
+  const validation = validateExternalUrl(url);
+  if (!validation.ok) {
+    throw new Error(validation.message);
+  }
+
+  const client = clientOrThrow();
+  const { data, error } = await client
+    .from("resources")
+    .insert({
+      owner_id: input.ownerId,
+      title: input.title,
+      description: input.description,
+      resource_type: input.resourceType,
+      status: "draft",
+      university_id: input.universityId,
+      college_id: input.collegeId,
+      course_id: input.courseId,
+      branch_id: input.branchId,
+      scheme_id: input.schemeId ?? null,
+      batch_id: input.batchId,
+      semester_id: input.semesterId,
+      subject_id: input.subjectId,
+      unit_id: input.unitId ?? null,
+      external_url: url,
+      storage_path: null,
+      mime_type: null,
+      size_bytes: null,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    throw new Error(readableError(error, "Could not save your resource"));
+  }
+
+  return (data as unknown as { id: string }).id;
+}
+
+/** Owner-only status change. Owners may publish their own uploads directly. */
+export async function setResourceStatus(resourceId: string, status: ResourceStatus): Promise<void> {
+  const client = clientOrThrow();
+  const { error } = await client
+    .from("resources")
+    .update({ status: STATUS_TO_DB[status] })
+    .eq("id", resourceId);
+
+  if (error) {
+    throw new Error(readableError(error, "Could not update this resource"));
+  }
+}
+
+/**
+ * Deletes a resource: the database row first, then its Storage object.
+ *
+ * If the Storage cleanup fails the row is already gone (so no published
+ * resource can point at a missing file) and the caller is told, so the owner
+ * learns that a file may need cleaning up later.
+ */
+export async function deleteResource(
+  resource: Pick<Resource, "id" | "storagePath">,
+): Promise<{ storageCleanupFailed: boolean }> {
+  const client = clientOrThrow();
+  const { error } = await client.from("resources").delete().eq("id", resource.id);
+
+  if (error) {
+    throw new Error(readableError(error, "Could not delete this resource"));
+  }
+
+  if (resource.storagePath) {
+    try {
+      const { error: removeError } = await client.storage
+        .from(RESOURCE_FILE_BUCKET)
+        .remove([resource.storagePath]);
+      if (removeError) {
+        return { storageCleanupFailed: true };
+      }
+    } catch {
+      return { storageCleanupFailed: true };
+    }
+  }
+
+  return { storageCleanupFailed: false };
+}
+
+/** Short-lived signed URL for a private file. Never a public object URL. */
+export async function createResourceFileUrl(
+  storagePath: string,
+  expiresInSeconds = 60,
+): Promise<string> {
+  const client = clientOrThrow();
+  const { data, error } = await client.storage
+    .from(RESOURCE_FILE_BUCKET)
+    .createSignedUrl(storagePath, expiresInSeconds);
+
+  if (error || !data?.signedUrl) {
+    throw new Error(readableError(error, "Could not create a secure link for this file"));
+  }
+
+  return data.signedUrl;
 }

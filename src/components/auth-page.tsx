@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Eye, EyeOff, GraduationCap, Info, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Info, Loader2 } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
+import { SemShareLogo, SemShareWordmark } from "@/components/semshare-logo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,12 +63,8 @@ export function AuthPage({ heading, intro, formTitle, formDescription, children 
 function BrandMark({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn("inline-flex items-center gap-2.5", className)}>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <GraduationCap className="size-5" aria-hidden="true" />
-      </span>
-      <span className="font-display text-lg font-semibold tracking-tight text-foreground">
-        SemShare
-      </span>
+      <SemShareLogo size={36} />
+      <SemShareWordmark />
     </Link>
   );
 }
@@ -93,9 +90,7 @@ function BrandPanel({ heading, intro }: { heading: string; intro: string }) {
 
       <div className="relative">
         <Link to="/" className="inline-flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
-            <GraduationCap className="size-5" aria-hidden="true" />
-          </span>
+          <SemShareLogo size={36} />
           <span className="font-display text-lg font-semibold tracking-tight text-white">
             SemShare
           </span>

@@ -1,10 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Frown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AlertTriangle, Frown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { useMemo } from "react";
 
-import { DemoDataNotice } from "@/components/demo-data-notice";
 import { RequireAuth } from "@/components/require-auth";
 import { ResourceCard } from "@/components/resource-card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/auth-context";
 import { RESOURCE_TYPES } from "@/lib/resource-data";
 import {
   ACADEMIC_FILTER_FIELDS,
@@ -71,9 +73,9 @@ const ACADEMIC_FIELD_LABELS: Record<AcademicFilterField, string> = {
 };
 
 const SORT_LABELS: Record<SortKey, string> = {
-  helpful: "Most helpful",
   latest: "Recently updated",
-  rating: "Highest rated",
+  oldest: "Oldest first",
+  title: "Title (A–Z)",
 };
 
 // Select controls cannot use an empty string value, so "any" maps to "".
@@ -82,10 +84,17 @@ const ANY_VALUE = "any";
 function BrowsePage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { user } = useAuth();
 
-  // Only published resources are discoverable in the public library; the hook
-  // also reports whether the rows came from the database or the demo set.
-  const { resources: publishedResources, source } = usePublishedResources();
+  // Only published resources are discoverable in the library. When the request
+  // fails the list stays empty and the error is shown instead of substitute data.
+  const {
+    resources: publishedResources,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = usePublishedResources(user?.id ?? null);
 
   const updateSearch = (patch: Partial<BrowseSearch>) => {
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
@@ -170,7 +179,22 @@ function BrowsePage() {
           and academic context. Only published resources appear here.
         </p>
 
-        <DemoDataNotice className="mt-4" source={source} />
+        {isError ? (
+          <Alert variant="destructive" className="mt-4">
+            <AlertTriangle className="size-4" aria-hidden="true" />
+            <AlertTitle>The library could not be loaded</AlertTitle>
+            <AlertDescription>
+              {error?.message ?? "The resource library is unavailable right now."}{" "}
+              <button
+                type="button"
+                onClick={refetch}
+                className="cursor-pointer font-medium underline underline-offset-4"
+              >
+                Try again
+              </button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
         <div className="mt-6">
           <label htmlFor="browse-search" className="sr-only">
@@ -292,7 +316,9 @@ function BrowsePage() {
 
         <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-            {results.length} of {publishedResources.length} published resources
+            {isPending
+              ? "Loading resources…"
+              : `${results.length} of ${publishedResources.length} published resources`}
           </p>
 
           <div className="flex items-center gap-2">
@@ -317,18 +343,41 @@ function BrowsePage() {
           </div>
         </div>
 
-        {results.length === 0 ? (
+        {isPending ? (
+          <div
+            className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            role="status"
+            aria-label="Loading resources"
+          >
+            {[0, 1, 2].map((key) => (
+              <Skeleton key={key} className="h-56 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : results.length === 0 ? (
           <div className="mt-6 rounded-xl border border-dashed border-border bg-card p-10 text-center">
             <Frown className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
-            <h2 className="font-display mt-3 text-lg text-foreground">No resources match</h2>
+            <h2 className="font-display mt-3 text-lg text-foreground">
+              {publishedResources.length === 0
+                ? "No published resources yet"
+                : "No resources match"}
+            </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Nothing in the library matches yet. Try a different keyword or relax a filter, then
-              reset everything to start again.
+              {publishedResources.length === 0
+                ? "Nothing has been published to SemShare yet. Upload your first set of notes and it will appear here once published."
+                : "Nothing in the library matches yet. Try a different keyword or relax a filter, then reset everything to start again."}
             </p>
-            <Button variant="outline" className="mt-4" onClick={resetAll}>
-              <RotateCcw className="size-4" />
-              Reset all filters
-            </Button>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {publishedResources.length === 0 ? (
+                <Button asChild>
+                  <Link to="/upload">Upload a resource</Link>
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={resetAll}>
+                  <RotateCcw className="size-4" />
+                  Reset all filters
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

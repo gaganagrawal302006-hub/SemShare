@@ -1,17 +1,24 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Star, ThumbsUp } from "lucide-react";
+import { ArrowRight, FileText, Link2 } from "lucide-react";
 
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Badge } from "@/components/ui/badge";
-import type { Resource } from "@/lib/resource-data";
+import { formatFileSize, type Resource } from "@/lib/resource-data";
 
 function formatSource(resource: Resource) {
-  if (resource.externalUrl) {
+  if (!resource.hasFile) {
     return "External link";
   }
-
-  return `${resource.fileName} · ${resource.fileSize} MB`;
+  const size = formatFileSize(resource.sizeBytes);
+  return size ? `${resource.fileName} · ${size}` : resource.fileName;
 }
+
+const STATUS_CLASS: Record<Resource["status"], string> = {
+  Published: "border-transparent bg-primary/10 text-primary",
+  Draft: "border-transparent bg-muted text-muted-foreground",
+  Unpublished: "border-transparent bg-muted text-muted-foreground",
+  "Pending Review": "border-transparent bg-accent text-accent-foreground",
+};
 
 export function ResourceCard({ resource }: { resource: Resource }) {
   return (
@@ -32,68 +39,65 @@ export function ResourceCard({ resource }: { resource: Resource }) {
             </Badge>
           </div>
 
-          {resource.rating > 0 ? (
-            <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-foreground">
-              <Star className="size-3.5 fill-current text-accent-foreground" aria-hidden="true" />
-              {resource.rating.toFixed(1)}
-            </span>
-          ) : (
-            <span className="shrink-0 text-xs text-muted-foreground">Not rated yet</span>
+          {resource.status === "Published" ? null : (
+            <Badge
+              variant="outline"
+              className={`shrink-0 font-medium ${STATUS_CLASS[resource.status]}`}
+            >
+              {resource.status}
+            </Badge>
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <h3 className="font-display text-base leading-snug text-foreground">{resource.title}</h3>
-          <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-            {resource.description}
-          </p>
-        </div>
-
-        <div className="space-y-1 text-xs text-muted-foreground">
-          <p className="truncate">
-            {resource.subject} · {resource.semester}
-          </p>
-          <p className="truncate">
-            {resource.unit} · {resource.branch}
-          </p>
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-base font-semibold text-foreground">{resource.title}</h3>
+          {resource.description ? (
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {resource.description}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {resource.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-            >
-              #{tag}
+          {resource.subject ? (
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+              {resource.subject}
             </span>
-          ))}
+          ) : null}
+          {resource.semester ? (
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+              {resource.semester}
+            </span>
+          ) : null}
         </div>
 
-        <div className="mt-auto space-y-2 border-t border-border pt-3">
-          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold uppercase text-secondary-foreground">
-                {resource.owner.slice(0, 1)}
-              </span>
-              <span className="truncate">{resource.owner}</span>
+        <div className="flex items-end justify-between gap-3 border-t border-border pt-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold uppercase text-secondary-foreground">
+              {resource.owner.slice(0, 1)}
             </span>
-            <span className="flex shrink-0 items-center gap-1">
-              <ThumbsUp className="size-3.5" aria-hidden="true" />
-              {resource.helpfulVotes} helpful
-            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-foreground">
+                {resource.isMine ? "Your upload" : resource.owner}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">{resource.uploadDate}</p>
+            </div>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">
-              {formatSource(resource)} · updated {resource.updatedDate}
+
+          <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            {resource.hasFile ? (
+              <FileText className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Link2 className="size-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden max-w-[10rem] truncate sm:inline">
+              {formatSource(resource)}
             </span>
-            <span className="flex shrink-0 items-center gap-1 font-medium text-primary">
-              View details
-              <ArrowRight
-                className="size-3.5 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </span>
-          </div>
+            <ArrowRight
+              className="size-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
         </div>
       </article>
     </Link>

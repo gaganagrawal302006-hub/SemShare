@@ -5,7 +5,7 @@ import {
   type ResourceType,
 } from "./resource-data";
 
-export type SortKey = "helpful" | "latest" | "rating";
+export type SortKey = "latest" | "oldest" | "title";
 
 export type ResourceFilter = "All" | ResourceType;
 
@@ -34,12 +34,12 @@ export interface BrowseSearch {
   unit: string;
 }
 
-export const SORT_KEYS: SortKey[] = ["helpful", "latest", "rating"];
+export const SORT_KEYS: SortKey[] = ["latest", "oldest", "title"];
 
 export const DEFAULT_BROWSE_SEARCH: BrowseSearch = {
   q: "",
   type: "All",
-  sort: "helpful",
+  sort: "latest",
   university: "",
   college: "",
   branch: "",
@@ -53,7 +53,7 @@ function toTrimmedString(value: unknown): string {
 }
 
 function toSortKey(value: unknown): SortKey {
-  return value === "latest" || value === "rating" || value === "helpful"
+  return value === "latest" || value === "oldest" || value === "title"
     ? value
     : DEFAULT_BROWSE_SEARCH.sort;
 }
@@ -118,13 +118,13 @@ export function sortResources(resources: Resource[], sort: SortKey): Resource[] 
   };
 
   return [...resources].sort((a, b) => {
-    if (sort === "latest") {
-      return toTime(b.updatedDate) - toTime(a.updatedDate);
+    if (sort === "title") {
+      return a.title.localeCompare(b.title);
     }
-    if (sort === "rating") {
-      return b.rating - a.rating || b.helpfulVotes - a.helpfulVotes;
+    if (sort === "oldest") {
+      return toTime(a.updatedAt) - toTime(b.updatedAt);
     }
-    return b.helpfulVotes - a.helpfulVotes || b.rating - a.rating;
+    return toTime(b.updatedAt) - toTime(a.updatedAt);
   });
 }
 

@@ -11,13 +11,12 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { DemoDataNotice } from "@/components/demo-data-notice";
 import { ResourceCard } from "@/components/resource-card";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth-context";
-import { DEMO_PROFILE, RESOURCE_TYPES, type ResourceType } from "@/lib/resource-data";
+import { RESOURCE_TYPES, type ResourceType } from "@/lib/resource-data";
 import { DEFAULT_BROWSE_SEARCH, sortResources } from "@/lib/resource-query";
 import { usePublishedResources } from "@/lib/resource-queries";
 
@@ -58,16 +57,18 @@ function countByType(resources: { type: ResourceType }[]): Record<ResourceType, 
   return counts;
 }
 
-const PROFILE_STEPS: Array<{ label: string; value: string }> = [
-  { label: "University", value: DEMO_PROFILE.university },
-  { label: "College", value: DEMO_PROFILE.college },
-  { label: "Course", value: DEMO_PROFILE.course },
-  { label: "Branch", value: DEMO_PROFILE.branch },
-  { label: "Scheme", value: DEMO_PROFILE.scheme },
-  { label: "Batch", value: DEMO_PROFILE.batch },
-  { label: "Semester", value: DEMO_PROFILE.semester },
-  { label: "Subject", value: DEMO_PROFILE.subject },
-  { label: "Unit", value: DEMO_PROFILE.unit },
+// The academic levels every resource is filed under. Labels only — no sample
+// values, so nothing here can be mistaken for real data.
+const ACADEMIC_LEVELS: string[] = [
+  "University",
+  "College",
+  "Course",
+  "Branch",
+  "Scheme",
+  "Batch",
+  "Semester",
+  "Subject",
+  "Unit",
 ];
 
 const CATEGORY_CHIP_CLASS =
@@ -115,11 +116,16 @@ function HomePage() {
   const { status, user } = useAuth();
   const [query, setQuery] = useState("");
 
-  const { resources: publishedResources, source } = usePublishedResources();
+  const {
+    resources: publishedResources,
+    isPending: libraryPending,
+    isError: libraryError,
+    error: libraryErrorInfo,
+  } = usePublishedResources(user?.id ?? null);
   const typeCounts = useMemo(() => countByType(publishedResources), [publishedResources]);
   // A short preview for the homepage; the full, filterable list lives on /browse.
   const featuredResources = useMemo(
-    () => sortResources(publishedResources, "helpful").slice(0, 3),
+    () => sortResources(publishedResources, "latest").slice(0, 3),
     [publishedResources],
   );
 
@@ -209,37 +215,38 @@ function HomePage() {
                 </div>
               </div>
             ) : null}
-
-            <DemoDataNotice className="mt-6" source={source} />
           </div>
 
           <div className="rounded-xl border bg-card p-5 shadow-sm">
             <div className="flex items-center gap-2">
               <GraduationCap className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">Academic context</h2>
-              <span className="ml-auto rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                Demo profile
-              </span>
+              <h2 className="text-sm font-semibold text-foreground">How resources are filed</h2>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              SemShare reads one academic path and uses it to decide which resources reach you.
+              Every upload is tagged with your academic path, so the library can be narrowed to
+              exactly what your semester needs.
             </p>
 
-            <ol className="mt-4 space-y-3 border-l border-dashed border-border pl-4">
-              {PROFILE_STEPS.map((step) => (
-                <li key={step.label} className="relative">
-                  <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-primary" />
-                  <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">
-                    {step.label}
-                  </span>
-                  <span className="block text-sm font-medium text-foreground">{step.value}</span>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {ACADEMIC_LEVELS.map((level) => (
+                <li
+                  key={level}
+                  className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                >
+                  {level}
                 </li>
               ))}
-            </ol>
+            </ul>
 
             <p className="mt-4 text-xs text-muted-foreground">
-              In later phases this path becomes editable and drives matching, so students from other
-              colleges can grow their own communities.
+              Set your path once in{" "}
+              <Link
+                to="/profile"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                your profile
+              </Link>{" "}
+              and it pre-fills every upload.
             </p>
           </div>
         </div>
@@ -282,12 +289,14 @@ function HomePage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Library</p>
               <h2 className="font-display mt-1 text-2xl text-foreground sm:text-3xl">
-                Popular in the library
+                Recently published
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {publishedResources.length} published{" "}
-                {publishedResources.length === 1 ? "resource" : "resources"} · showing the top{" "}
-                {featuredResources.length} by helpful votes
+                {libraryPending
+                  ? "Loading the latest resources…"
+                  : `${publishedResources.length} published ${
+                      publishedResources.length === 1 ? "resource" : "resources"
+                    } · showing the ${featuredResources.length} most recent`}
               </p>
             </div>
 
@@ -299,11 +308,46 @@ function HomePage() {
             </Button>
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {featuredResources.map((resource) => (
-              <ResourceCard key={resource.id} resource={resource} />
-            ))}
-          </div>
+          {libraryError ? (
+            <p
+              role="status"
+              className="mt-6 rounded-xl border border-dashed border-border bg-muted/40 p-6 text-sm text-muted-foreground"
+            >
+              The library could not be loaded right now
+              {libraryErrorInfo?.message ? `: ${libraryErrorInfo.message}` : "."}{" "}
+              <Link
+                to="/browse"
+                search={DEFAULT_BROWSE_SEARCH}
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Open the library
+              </Link>{" "}
+              to try again.
+            </p>
+          ) : libraryPending ? (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status">
+              {[0, 1, 2].map((key) => (
+                <div key={key} className="h-56 animate-pulse rounded-xl border bg-muted/40" />
+              ))}
+            </div>
+          ) : featuredResources.length === 0 ? (
+            <div className="mt-6 rounded-xl border border-dashed border-border bg-card p-10 text-center">
+              <h3 className="font-display text-lg text-foreground">Nothing published yet</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                Be the first to contribute. Upload your notes, previous-year papers or assignments
+                and publish them to the library.
+              </p>
+              <Button asChild className="mt-4">
+                <Link to="/upload">Upload a resource</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {featuredResources.map((resource) => (
+                <ResourceCard key={resource.id} resource={resource} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
