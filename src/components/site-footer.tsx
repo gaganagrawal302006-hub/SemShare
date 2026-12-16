@@ -21,7 +21,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
-    <footer className="bg-slate-950 text-slate-300">
+    <footer className="site-footer bg-brand-navy text-slate-300">
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="max-w-sm sm:col-span-2 lg:col-span-1">
