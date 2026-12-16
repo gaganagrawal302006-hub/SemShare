@@ -62,7 +62,7 @@ function clientOrThrow() {
 }
 
 /**
- * Uploads one image and returns its public URL.
+ * Uploads one image and returns its private object path.
  *
  * supabase-js's `upload()` cannot report progress, so the object is posted to
  * the Storage endpoint directly with XMLHttpRequest, mirroring the resource
@@ -135,18 +135,21 @@ export async function uploadAvatarFile(
     request.send(file);
   });
 
-  return client.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+  return path;
 }
 
 /** Pulls the object path out of a public avatars URL, or null when it isn't ours. */
-function avatarPathFromUrl(url: string): string | null {
-  const marker = `/object/public/${AVATAR_BUCKET}/`;
-  const index = url.indexOf(marker);
-  if (index === -1) {
-    return null;
+function avatarPathFromUrl(value: string): string | null {
+  if (!value.startsWith("http")) return value.length > 0 ? value : null;
+  const markers = ["/object/sign/" + AVATAR_BUCKET + "/", "/object/public/" + AVATAR_BUCKET + "/"];
+  for (const marker of markers) {
+    const index = value.indexOf(marker);
+    if (index >= 0) {
+      const path = value.slice(index + marker.length).split("?")[0];
+      return path.length > 0 ? decodeURIComponent(path) : null;
+    }
   }
-  const path = url.slice(index + marker.length);
-  return path.length > 0 ? decodeURIComponent(path) : null;
+  return null;
 }
 
 /**
