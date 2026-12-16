@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, Globe2, RefreshCw, ShieldCheck, Trophy } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,8 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import {
-  loadContributorLeaderboards,
-  type ContributorLeaderboards,
+  useContributorLeaderboards,
   type OverallContributor,
   type CollegeContributor,
 } from "@/lib/leaderboard-service";
@@ -33,25 +32,13 @@ type RankingTab = "overall" | "college";
 function LeaderboardPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<RankingTab>("overall");
-  const [rankings, setRankings] = useState<ContributorLeaderboards | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setRankings(await loadContributorLeaderboards());
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load contributor rankings.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const {
+    rankings,
+    loading,
+    error,
+    refresh,
+    refreshing,
+  } = useContributorLeaderboards();
 
   const overallRank = rankings?.overall.findIndex((row) => row.contributor_id === user?.id) ?? -1;
   const collegeRank = rankings?.college.findIndex((row) => row.contributor_id === user?.id) ?? -1;
@@ -75,7 +62,7 @@ function LeaderboardPage() {
               <h2 className="text-base font-semibold text-foreground">Rankings</h2>
               <p className="mt-1 text-xs text-muted-foreground">Choose how contributors should be compared.</p>
             </div>
-            <Button type="button" size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}>
+            <Button type="button" size="sm" variant="outline" onClick={() => void refresh()} disabled={refreshing}>
               <RefreshCw className={loading ? "size-3.5 animate-spin" : "size-3.5"} />
               Refresh
             </Button>
