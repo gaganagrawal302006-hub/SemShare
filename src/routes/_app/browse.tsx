@@ -6,7 +6,7 @@ import { RequireAuth } from "@/components/require-auth";
 import { ResourceCard } from "@/components/resource-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchableInput } from "@/components/searchable-input";
 import {
   Select,
   SelectContent,
@@ -78,9 +78,6 @@ const SORT_LABELS: Record<SortKey, string> = {
   title: "Title (A–Z)",
 };
 
-// Select controls cannot use an empty string value, so "any" maps to "".
-const ANY_VALUE = "any";
-
 function BrowsePage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -120,6 +117,22 @@ function BrowsePage() {
 
     return options;
   }, [publishedResources, search]);
+
+  const searchSuggestionResources = useMemo(
+    () => filterResources(publishedResources, { ...search, q: "" }),
+    [publishedResources, search],
+  );
+
+  const searchSuggestions = useMemo(() => {
+    const values = new Set<string>();
+    for (const resource of searchSuggestionResources) {
+      for (const value of [resource.title, resource.subject, resource.unit, ...resource.tags]) {
+        const trimmed = value?.trim();
+        if (trimmed) values.add(trimmed);
+      }
+    }
+    return [...values].sort((a, b) => a.localeCompare(b)).slice(0, 100);
+  }, [searchSuggestionResources]);
 
   const results = useMemo(
     () => sortResources(filterResources(publishedResources, search), search.sort),
@@ -190,12 +203,14 @@ function BrowsePage() {
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <Input
+            <SearchableInput
               id="browse-search"
               value={search.q}
-              onChange={(event) => updateSearch({ q: event.target.value })}
+              options={searchSuggestions}
+              onValueChange={(value) => updateSearch({ q: value })}
               placeholder="Search titles, descriptions, subjects, units or tags"
               className="h-11 pl-9"
+              autoComplete="off"
             />
           </div>
         </div>
@@ -260,24 +275,25 @@ function BrowsePage() {
                   >
                     {label}
                   </label>
-                  <Select
-                    value={selected || ANY_VALUE}
-                    onValueChange={(value) =>
-                      updateAcademicField(field, value === ANY_VALUE ? "" : value)
-                    }
-                  >
-                    <SelectTrigger id={`filter-${field}`} className="h-9 w-full">
-                      <SelectValue placeholder={`Any ${label.toLowerCase()}`} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ANY_VALUE}>Any {label.toLowerCase()}</SelectItem>
-                      {options.map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableInput
+                    id={`filter-${field}`}
+                    value={selected}
+                    options={options}
+                    onValueChange={(value) => updateAcademicField(field, value)}
+                    placeholder={`Any ${label.toLowerCase()} — type to search`}
+                    className="h-9"
+                    autoComplete="off"
+                  />
+                  {selected ? (
+                    <button
+                      type="button"
+                      onClick={() => updateAcademicField(field, "")}
+                      className="cursor-pointer text-xs font-medium text-primary underline-offset-4 hover:underline"
+                      aria-label={`Clear ${label.toLowerCase()} filter`}
+                    >
+                      Clear {label.toLowerCase()}
+                    </button>
+                  ) : null}
                 </div>
               );
             })}
