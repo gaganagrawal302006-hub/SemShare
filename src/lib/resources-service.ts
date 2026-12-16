@@ -226,6 +226,7 @@ function mapResourceRow(
     updatedAt: row.updated_at,
     uploadDate: formatDay(row.created_at),
     updatedDate: formatDay(row.updated_at),
+    ownerId: row.owner_id,
     owner: owner?.display_name?.trim() || UNKNOWN_CONTRIBUTOR,
     ownerAvatarUrl: owner?.avatar_url ?? null,
     isMine: Boolean(viewerId && row.owner_id === viewerId),
