@@ -8,5 +8,14 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-  plugins: [tanstackStart(), nitro(), viteReact(), tailwindcss()],
+  plugins: [
+    tailwindcss(),
+    tanstackStart({
+      server: {
+        entry: "server",
+      },
+    }),
+    nitro(),
+    viteReact(),
+  ],
 });
