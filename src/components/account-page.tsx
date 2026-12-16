@@ -16,7 +16,7 @@ interface AccountPageProps {
  */
 export function AccountPage({ eyebrow, title, description, children }: AccountPageProps) {
   return (
-    <section className="border-b border-border">
+    <section className="account-page border-b border-border">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
         <p className="text-xs font-semibold uppercase tracking-wide text-primary">{eyebrow}</p>
         <h1 className="font-display mt-1 text-3xl text-foreground sm:text-4xl">{title}</h1>
