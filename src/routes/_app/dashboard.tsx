@@ -9,7 +9,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
@@ -32,6 +32,7 @@ import {
   useUpdateResourceStatus,
 } from "@/lib/resource-queries";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
@@ -86,6 +87,7 @@ function DashboardPage() {
           <div className="space-y-6">
             <ProfileSummary displayName={displayName} email={user?.email ?? ""} profile={profile} />
             <AcademicInfo profile={profile} />
+            <ContributorRecognition />
             <MyUploads
               resources={ownResources}
               isPending={isPending}
@@ -97,6 +99,7 @@ function DashboardPage() {
 
           <div className="space-y-6">
             <ContributionSummary counts={statusCounts} total={ownResources.length} />
+            <AdminDashboardLink />
             <QuickLinks />
           </div>
         </div>
@@ -106,6 +109,78 @@ function DashboardPage() {
         This page shows only your own account data.
       </p>
     </AccountPage>
+  );
+}
+
+
+function ContributorRecognition() {
+  const [overall, setOverall] = useState<any[]>([]);
+  const [college, setCollege] = useState<any[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) { setLoading(false); return; }
+    let active = true;
+    void client.functions.invoke("resource-voting", { body: { action: "leaderboards" } })
+      .then(({ data, error: invokeError }) => {
+        if (!active) return;
+        if (invokeError || data?.error) {
+          setError(data?.error ?? invokeError?.message ?? "Could not load rankings.");
+          return;
+        }
+        setOverall(data.overall ?? []);
+        setCollege(data.college ?? []);
+      })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Could not load rankings."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  return (
+    <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+      <h2 className="text-sm font-semibold text-foreground">Contributor recognition</h2>
+      <p className="mt-1 text-xs text-muted-foreground">All helpful votes count overall. College rewards include verified voters in the same college, branch and semester cohort.</p>
+      {error ? <Alert variant="destructive" className="mt-3"><AlertDescription>{error}</AlertDescription></Alert> : null}
+      {loading ? <p className="mt-3 text-xs text-muted-foreground">Loading rankings…</p> : null}
+      <div className="mt-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Overall leaderboard</h3>
+        {overall.length ? <ol className="mt-2 space-y-2">{overall.slice(0, 5).map((row, index) => (
+          <li key={row.contributor_id} className="flex justify-between gap-3 text-sm">
+            <span className="truncate">{index + 1}. {row.display_name}</span>
+            <Badge variant="outline">{row.helpful_votes} votes</Badge>
+          </li>
+        ))}</ol> : !loading && !error ? <p className="mt-2 text-xs text-muted-foreground">No votes yet.</p> : null}
+      </div>
+      <div className="mt-5 border-t pt-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your college cohort</h3>
+        {college.length ? <ol className="mt-2 space-y-2">{college.slice(0, 5).map((row, index) => (
+          <li key={row.contributor_id} className="flex justify-between gap-3 text-sm">
+            <span className="truncate">{index + 1}. {row.display_name}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{row.verified_voters}/{row.eligible_students} · {row.participation_rate}%</span>
+          </li>
+        ))}</ol> : <p className="mt-2 text-xs text-muted-foreground">College rankings appear after verified students in your cohort participate.</p>}
+      </div>
+    </section>
+  );
+}
+
+function AdminDashboardLink() {
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    let active = true;
+    void client.functions.invoke("college-verification-admin", { body: { action: "check" } })
+      .then(({ data, error }) => { if (active && !error && data?.isAdmin) setIsAdmin(true); });
+    return () => { active = false; };
+  }, []);
+  if (!isAdmin) return null;
+  return (
+    <section className="rounded-xl border bg-card p-4">
+      <h2 className="text-sm font-semibold text-foreground">Administration</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Review private student verification documents.</p>
+      <Button asChild size="sm" className="mt-3"><Link to="/admin/college-verification">Open verification queue</Link></Button>
+    </section>
   );
 }
 
