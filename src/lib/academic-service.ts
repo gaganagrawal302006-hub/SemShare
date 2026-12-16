@@ -1,3 +1,4 @@
+import type { AcademicSelection } from "@/components/academic-path-selects";
 import { getSupabaseClient } from "./supabase";
 
 /**
@@ -12,6 +13,53 @@ import { getSupabaseClient } from "./supabase";
 export interface AcademicOption {
   id: string;
   label: string;
+}
+
+export interface ResolvedAcademicPath {
+  universityId: string | null;
+  collegeId: string | null;
+  courseId: string | null;
+  branchId: string | null;
+  batchId: string | null;
+  semesterId: string | null;
+}
+
+function normaliseAcademicLabel(value: string): string {
+  return value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function findOption(options: AcademicOption[], label: string): AcademicOption | undefined {
+  const target = normaliseAcademicLabel(label);
+  return target ? options.find((option) => normaliseAcademicLabel(option.label) === target) : undefined;
+}
+
+/**
+ * Resolve editable profile labels to catalogue IDs where the selected values
+ * exist. Custom entries remain valid labels and simply keep a null catalogue ID.
+ */
+export async function resolveAcademicPath(
+  selection: AcademicSelection,
+): Promise<ResolvedAcademicPath> {
+  const [universities, semesters] = await Promise.all([fetchUniversities(), fetchSemesters()]);
+  const university = findOption(universities, selection.university);
+  const colleges = university ? await fetchColleges(university.id) : [];
+  const college = findOption(colleges, selection.college);
+  const courses = college ? await fetchCourses(college.id) : [];
+  const course = findOption(courses, selection.course);
+  const branches = course ? await fetchBranches(course.id) : [];
+  const branch = findOption(branches, selection.branch);
+  const batches = branch ? await fetchBatches(branch.id) : [];
+  const batch = findOption(batches, selection.batch);
+  const semester = findOption(semesters, selection.semester);
+
+  return {
+    universityId: university?.id ?? null,
+    collegeId: college?.id ?? null,
+    courseId: course?.id ?? null,
+    branchId: branch?.id ?? null,
+    batchId: batch?.id ?? null,
+    semesterId: semester?.id ?? null,
+  };
 }
 
 interface NamedRow {
