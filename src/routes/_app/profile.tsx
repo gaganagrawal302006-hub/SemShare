@@ -54,6 +54,12 @@ function ProfilePage() {
   const [verificationBusy, setVerificationBusy] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationError, setVerificationError] = useState("");
+  const [documentType, setDocumentType] = useState("college_id");
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [documentError, setDocumentError] = useState("");
+  const [documentMessage, setDocumentMessage] = useState("");
+  const [documentSubmission, setDocumentSubmission] = useState<{ status: string; rejection_reason: string | null } | null>(null);
 
   // Fill the form whenever the profile row (re)loads.
   useEffect(() => {
@@ -70,6 +76,62 @@ function ProfilePage() {
       semester: profile.academic.semester,
     });
   }, [profile]);
+
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client || !user?.id) return;
+    let active = true;
+    void client.from("college_document_submissions")
+      .select("status,rejection_reason")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => { if (active) setDocumentSubmission(data ?? null); });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const submitCollegeDocument = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setDocumentBusy(true);
+    setDocumentError("");
+    setDocumentMessage("");
+    let uploadedPath = "";
+    try {
+      const client = getSupabaseClient();
+      if (!client || !user) throw new Error("Sign in to submit verification documents.");
+      if (!academic.university.trim() || !academic.college.trim()) {
+        throw new Error("Save your university and college in Academic details before submitting proof.");
+      }
+      if (!documentFile) throw new Error("Choose a PDF, JPG or PNG file.");
+      if (!["application/pdf", "image/jpeg", "image/png"].includes(documentFile.type)) {
+        throw new Error("Only PDF, JPG and PNG files are accepted.");
+      }
+      if (documentFile.size > 10 * 1024 * 1024) throw new Error("The document must be 10 MB or smaller.");
+      const extension = documentFile.type === "application/pdf" ? "pdf" : documentFile.type === "image/png" ? "png" : "jpg";
+      uploadedPath = user.id + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await client.storage
+        .from("college-verification-documents")
+        .upload(uploadedPath, documentFile, { contentType: documentFile.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data, error: insertError } = await client.from("college_document_submissions")
+        .insert({ user_id: user.id, document_type: documentType, document_path: uploadedPath, status: "pending" })
+        .select("status,rejection_reason")
+        .single();
+      if (insertError) {
+        await client.storage.from("college-verification-documents").remove([uploadedPath]);
+        uploadedPath = "";
+        throw insertError;
+      }
+      setDocumentSubmission(data);
+      setDocumentFile(null);
+      setDocumentMessage("Your document was submitted securely. It is private and only accessible to authorised verification administrators.");
+    } catch (err) {
+      setDocumentError(err instanceof Error ? err.message : "The document could not be submitted.");
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -253,11 +315,47 @@ function ProfilePage() {
                     </div>
                   </form>
                 )}
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  If your institution does not issue an approved student email domain, document
-                  verification will need administrator review. Contact SemShare support to request
-                  your college domain be checked and added.
-                </p>
+                <div className="mt-5 border-t pt-4">
+                  <h3 className="text-sm font-semibold text-foreground">Or verify with a college document</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Use this when your college does not issue an approved student email address.
+                    Upload a current college ID, admission letter, fee receipt or bonafide certificate.
+                  </p>
+                  {documentSubmission?.status === "pending" ? (
+                    <Alert className="mt-3"><AlertDescription>Your document is awaiting administrator review.</AlertDescription></Alert>
+                  ) : null}
+                  {documentSubmission?.status === "rejected" ? (
+                    <Alert variant="destructive" className="mt-3">
+                      <AlertDescription>Previous document rejected: {documentSubmission.rejection_reason || "Please submit a clearer/current document."}</AlertDescription>
+                    </Alert>
+                  ) : null}
+                  {documentError ? <Alert variant="destructive" className="mt-3"><AlertDescription>{documentError}</AlertDescription></Alert> : null}
+                  {documentMessage ? <Alert className="mt-3"><AlertDescription>{documentMessage}</AlertDescription></Alert> : null}
+                  {documentSubmission?.status !== "pending" && profile?.collegeVerificationStatus !== "verified" ? (
+                    <form className="mt-3 space-y-3" onSubmit={(event) => void submitCollegeDocument(event)}>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="college-document-type">Document type</Label>
+                        <select id="college-document-type" value={documentType} onChange={(event) => setDocumentType(event.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm" disabled={documentBusy}>
+                          <option value="college_id">Current college ID card</option>
+                          <option value="admission_letter">Admission letter</option>
+                          <option value="fee_receipt">Current semester fee receipt</option>
+                          <option value="bonafide">Bonafide certificate</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="college-document-file">Proof document (PDF, JPG or PNG · max 10 MB)</Label>
+                        <Input id="college-document-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => setDocumentFile(event.target.files?.[0] ?? null)} disabled={documentBusy} />
+                      </div>
+                      <Button size="sm" type="submit" disabled={documentBusy || !documentFile}>
+                        {documentBusy ? "Uploading securely…" : "Submit for verification"}
+                      </Button>
+                    </form>
+                  ) : null}
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Your proof is stored in a private bucket, is not shown publicly and is deleted after an administrator makes a decision.
+                    You may hide unrelated personal numbers before uploading.
+                  </p>
+                </div>
               </div>
 
               <div className="rounded-xl border bg-card p-5 shadow-sm">
