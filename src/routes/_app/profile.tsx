@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LogOut, Save } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { createClient } from "@supabase/supabase-js";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { describeAuthError } from "@/lib/auth-errors";
 import { useAuth } from "@/lib/auth-context";
 import { useOwnResources } from "@/lib/resource-queries";
+import { getSupabaseClient, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_app/profile")({
   head: () => ({
@@ -46,6 +48,12 @@ function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [collegeEmail, setCollegeEmail] = useState("");
+  const [collegeCode, setCollegeCode] = useState("");
+  const [challengeId, setChallengeId] = useState("");
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verificationError, setVerificationError] = useState("");
 
   // Fill the form whenever the profile row (re)loads.
   useEffect(() => {
@@ -179,13 +187,76 @@ function ProfilePage() {
 
             <div className="space-y-6">
               <div className="rounded-xl border bg-card p-5 shadow-sm">
-                <h2 className="text-sm font-semibold text-foreground">Student verification</h2>
-                <VerificationBadge status={profile?.verificationStatus} className="mt-3" />
+                <h2 className="text-sm font-semibold text-foreground">College verification</h2>
+                <Badge variant="outline" className="mt-3">
+                  {profile?.collegeVerificationStatus === "verified" ? "College email verified" : profile?.collegeVerificationStatus === "pending" ? "Pending review" : profile?.collegeVerificationStatus === "expired" ? "Verification expired" : "Not verified"}
+                </Badge>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Verify a college-issued email to qualify for college-specific rewards. Your
+                  SemShare login email and session will not change. Verification expires after
+                  one year or when you change your college.
+                </p>
+                {verificationError ? <Alert variant="destructive" className="mt-3"><AlertDescription>{verificationError}</AlertDescription></Alert> : null}
+                {verificationMessage ? <Alert className="mt-3"><AlertDescription>{verificationMessage}</AlertDescription></Alert> : null}
+                {profile?.collegeVerificationStatus === "verified" ? null : (
+                  <form className="mt-4 space-y-3" onSubmit={async (event) => {
+                    event.preventDefault();
+                    setVerificationBusy(true); setVerificationError(""); setVerificationMessage("");
+                    try {
+                      const supabase = getSupabaseClient();
+                      if (!supabase || !SUPABASE_URL || !SUPABASE_PUBLIC_KEY) throw new Error("SemShare authentication is not configured.");
+                      if (!challengeId) {
+                        const { data, error } = await supabase.functions.invoke("college-email-verification", { body: { action: "start", email: collegeEmail } });
+                        if (error) throw error;
+                        if (data?.error) throw new Error(data.error);
+                        setChallengeId(data.challengeId);
+                        setVerificationMessage("A one-time code has been sent to your college email. Check your inbox and spam folder.");
+                      } else {
+                        const temporary = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+                          auth: { storageKey: "semshare:college-email-verification", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+                        });
+                        const { data: otpData, error: otpError } = await temporary.auth.verifyOtp({
+                          email: collegeEmail.trim().toLowerCase(), token: collegeCode.trim(), type: "email"
+                        });
+                        if (otpError) throw otpError;
+                        const accessToken = otpData.session?.access_token;
+                        if (!accessToken) throw new Error("No verification session was returned. Request a new code.");
+                        const { data, error } = await supabase.functions.invoke("college-email-verification", {
+                          body: { action: "finish", challengeId, email: collegeEmail, collegeAccessToken: accessToken }
+                        });
+                        await temporary.auth.signOut();
+                        if (error) throw error;
+                        if (data?.error) throw new Error(data.error);
+                        setChallengeId(""); setCollegeCode("");
+                        setVerificationMessage("College email verified successfully. Your SemShare account remains signed in.");
+                        window.location.reload();
+                      }
+                    } catch (err) {
+                      setVerificationError(err instanceof Error ? err.message : "College verification failed.");
+                    } finally { setVerificationBusy(false); }
+                  }}>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="college-email">College email address</Label>
+                      <Input id="college-email" type="email" required value={collegeEmail} onChange={(event) => setCollegeEmail(event.target.value)} placeholder="you@college.edu" disabled={verificationBusy || Boolean(challengeId)} />
+                    </div>
+                    {challengeId ? (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="college-email-code">Email verification code</Label>
+                        <Input id="college-email-code" inputMode="numeric" autoComplete="one-time-code" value={collegeCode} onChange={(event) => setCollegeCode(event.target.value)} placeholder="Enter code from your inbox" required maxLength={8} />
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="submit" size="sm" disabled={verificationBusy || !collegeEmail.trim() || (Boolean(challengeId) && !collegeCode.trim())}>
+                        {verificationBusy ? "Please wait…" : challengeId ? "Verify college email" : "Send verification code"}
+                      </Button>
+                      {challengeId ? <Button type="button" size="sm" variant="outline" onClick={() => { setChallengeId(""); setCollegeCode(""); setVerificationMessage(""); }}>Change email</Button> : null}
+                    </div>
+                  </form>
+                )}
                 <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  Confirming your email proves you own the address — it does not make you a verified
-                  college student. Student verification is a separate review, so a confirmed account
-                  still shows as unverified until the college details are checked. You can't change
-                  this yourself.
+                  If your institution does not issue an approved student email domain, document
+                  verification will need administrator review. Contact SemShare support to request
+                  your college domain be checked and added.
                 </p>
               </div>
 
