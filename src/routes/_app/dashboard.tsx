@@ -32,6 +32,7 @@ import {
   useUpdateResourceStatus,
 } from "@/lib/resource-queries";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
+import { loadContributorLeaderboards, type ContributorLeaderboards } from "@/lib/leaderboard-service";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -114,59 +115,74 @@ function DashboardPage() {
 
 
 function ContributorRecognition() {
-  const [overall, setOverall] = useState<any[]>([]);
-  const [college, setCollege] = useState<any[]>([]);
+  const [rankings, setRankings] = useState<ContributorLeaderboards | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    const client = getSupabaseClient();
-    if (!client) { setLoading(false); return; }
     let active = true;
-    void client.functions.invoke("resource-voting", { body: { action: "leaderboards" } })
-      .then(({ data, error: invokeError }) => {
-        if (!active) return;
-        if (invokeError || data?.error) {
-          setError(data?.error ?? invokeError?.message ?? "Could not load rankings.");
-          return;
-        }
-        setOverall(data.overall ?? []);
-        setCollege(data.college ?? []);
+    void loadContributorLeaderboards()
+      .then((result) => {
+        if (active) setRankings(result);
       })
-      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Could not load rankings."); })
-      .finally(() => { if (active) setLoading(false); });
+      .catch((loadError) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load rankings.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => { active = false; };
   }, []);
+
   return (
     <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
-      <h2 className="text-sm font-semibold text-foreground">Contributor recognition</h2>
-      <p className="mt-1 text-xs text-muted-foreground">All helpful votes count overall. College rewards include verified voters in the same college, branch and semester cohort.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-foreground">Contributor recognition</h2>
+        <Badge variant="outline">Two rankings</Badge>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        Overall Ranking uses total helpful votes. College-wise Ranking compares participation within your verified college, branch and semester cohort.
+      </p>
       {error ? <Alert variant="destructive" className="mt-3"><AlertDescription>{error}</AlertDescription></Alert> : null}
       {loading ? <p className="mt-3 text-xs text-muted-foreground">Loading rankings…</p> : null}
-      <div className="mt-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Overall leaderboard</h3>
-        {overall.length ? <ol className="mt-2 space-y-2">{overall.slice(0, 5).map((row, index) => (
-          <li key={row.contributor_id} className="flex justify-between gap-3 text-sm">
-            <span className="truncate">{index + 1}. {row.display_name}</span>
-            <Badge variant="outline">{row.helpful_votes} votes</Badge>
-          </li>
-        ))}</ol> : !loading && !error ? <p className="mt-2 text-xs text-muted-foreground">No votes yet.</p> : null}
-      </div>
-      <div className="mt-5 border-t pt-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your college cohort</h3>
-        {college.length ? <ol className="mt-2 space-y-2">{college.slice(0, 5).map((row, index) => (
-          <li key={row.contributor_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="truncate">{index + 1}. {row.display_name}</span>
-            <span className="flex shrink-0 items-center gap-2">
-              <span className="text-xs text-muted-foreground">{row.verified_voters}/{row.eligible_students} · {row.participation_rate}%</span>
-              <Badge variant="outline">{row.reward_eligible ? "Reward eligible" : row.required_voters + " needed"}</Badge>
-            </span>
-          </li>
-        ))}</ol> : <p className="mt-2 text-xs text-muted-foreground">College rankings appear after verified students in your cohort participate.</p>}
-      </div>
+      {!loading && !error && rankings ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Overall Ranking</h3>
+            {rankings.overall.length ? (
+              <ol className="mt-2 space-y-2">
+                {rankings.overall.slice(0, 3).map((row, index) => (
+                  <li key={row.contributor_id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate"><span className="mr-1 text-muted-foreground">{index + 1}.</span>{row.display_name}</span>
+                    <Badge variant="outline">{row.helpful_votes} votes</Badge>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="mt-2 text-xs text-muted-foreground">No published contributors yet.</p>}
+          </div>
+          <div className="border-t pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">College-wise Ranking</h3>
+            {rankings.viewerCollegeVerified ? (
+              rankings.college.length ? (
+                <ol className="mt-2 space-y-2">
+                  {rankings.college.slice(0, 3).map((row, index) => (
+                    <li key={row.contributor_id} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="min-w-0 truncate"><span className="mr-1 text-muted-foreground">{index + 1}.</span>{row.display_name}</span>
+                      <Badge variant="outline">{row.participation_rate.toFixed(2)}%</Badge>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="mt-2 text-xs text-muted-foreground">No published contributors in your verified cohort yet.</p>
+            ) : <p className="mt-2 text-xs text-muted-foreground">Verify your college to view this ranking.</p>}
+          </div>
+        </div>
+      ) : null}
+      <Button asChild variant="outline" size="sm" className="mt-4">
+        <Link to="/leaderboard">Open full leaderboards</Link>
+      </Button>
     </section>
   );
 }
-
 function AdminDashboardLink() {
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {

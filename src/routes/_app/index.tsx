@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
-  Flag,
+  Building2,
   GraduationCap,
   Search,
   ShieldCheck,
   ThumbsUp,
-  UserX,
+  Trophy,
   Users,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -76,32 +76,29 @@ const CATEGORY_CHIP_CLASS =
 
 const RECOGNITION_RULES = [
   {
-    icon: ShieldCheck,
-    title: "Verified students only",
-    description: "Every contribution and helpful vote is tied to a verified college identity.",
+    icon: Trophy,
+    title: "Overall contributor ranking",
+    description: "Ranks students by the total helpful votes received across all their published resources.",
+  },
+  {
+    icon: Building2,
+    title: "College-wise participation",
+    description: "Compares contributors in the same college, branch and semester using verified-student participation rather than raw vote totals.",
   },
   {
     icon: ThumbsUp,
-    title: "One helpful vote per student",
-    description:
-      "A student can mark a resource helpful once, so repeated clicks cannot inflate it.",
+    title: "One vote per resource",
+    description: "A signed-in student can mark each published resource helpful once and cannot vote for their own upload.",
   },
   {
-    icon: UserX,
-    title: "No self-voting",
-    description: "Contributors cannot mark their own uploads as helpful.",
+    icon: ShieldCheck,
+    title: "Verified college contributions",
+    description: "Only currently verified college identities contribute to the college-wise score and reward threshold.",
   },
   {
     icon: Users,
-    title: "Minimum participation thresholds",
-    description:
-      "A cohort needs enough eligible students and votes before its participation rate is shown.",
-  },
-  {
-    icon: Flag,
-    title: "Suspicious patterns excluded",
-    description:
-      "Bursts of votes from a handful of accounts are held out of rankings instead of rewarded.",
+    title: "Minimum participation threshold",
+    description: "College rewards require at least five registered students in a cohort and enough distinct verified voters.",
   },
 ];
 
@@ -358,11 +355,11 @@ function HomePage() {
             Rankings that account for college size
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            A contributor from a college with 5,000 students should not outrank one from a college
-            with 500 students just because more people could vote. SemShare plans to measure helpful
-            votes against the eligible verified students in the same college, branch and semester
-            instead of comparing raw totals.
+            SemShare keeps two rankings separate. Overall Ranking uses total helpful votes across published resources. College-wise Ranking compares distinct verified-student participation within the same college, branch and semester cohort, so a larger college does not win simply because it has more students.
           </p>
+          <Button asChild variant="outline" className="mt-4">
+            <Link to="/leaderboard">Explore contributor leaderboards <ArrowRight className="size-4" /></Link>
+          </Button>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_1fr]">
             <div className="rounded-xl border bg-card p-5 shadow-sm">
@@ -401,8 +398,8 @@ function HomePage() {
               </p>
 
               <code className="mt-4 block rounded-lg border border-border bg-muted/60 p-3 font-mono text-xs leading-relaxed text-foreground">
-                helpful participation rate = helpful votes from verified students ÷ eligible
-                registered students in the cohort × 100
+                college participation rate = distinct active verified students who found a contributor's
+                resources helpful ÷ all registered students in that college, branch and semester cohort × 100
               </code>
             </div>
 
@@ -429,11 +426,11 @@ function HomePage() {
               </ul>
 
               <p className="rounded-xl border border-dashed border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
-                <span className="font-medium text-foreground">Known limitations.</span>{" "}
-                Participation rates get noisy in small cohorts, drop when few students register, and
-                need a minimum cohort size before they mean anything. The final scoring model is
-                still being designed and is not implemented in this prototype — no leaderboard or
-                badge here is real yet.
+                <span className="font-medium text-foreground">Reward rules.</span>{" "}
+                College-wise rewards require at least 5 registered students in the cohort and at
+                least max(3, ceil(2% of the cohort)) distinct active verified voters. Students must
+                have active college verification to view that college-wise ranking. Overall Ranking
+                remains available independently of college verification.
               </p>
             </div>
           </div>

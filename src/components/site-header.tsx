@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Settings, UserRound } from "lucide-react";
+import { Building2, ChevronDown, LayoutDashboard, LogOut, Menu, Settings, Trophy, UserRound } from "lucide-react";
 
 import { HeaderAvatarButton } from "@/components/avatar-upload";
 import { SiteBrand } from "@/components/site-brand";
@@ -55,6 +55,13 @@ export function SiteHeader() {
           >
             Browse
           </Link>
+          <Link
+            to="/leaderboard"
+            className={NAV_LINK_CLASS}
+            activeProps={{ className: NAV_LINK_ACTIVE_CLASS }}
+          >
+            Leaderboard
+          </Link>
           <div className="hidden items-center gap-1 lg:flex">
             {SECTION_LINKS.map((item) => (
               <Link key={item.hash} to="/" hash={item.hash} className={NAV_LINK_CLASS}>
@@ -93,6 +100,11 @@ export function SiteHeader() {
                 <SheetClose asChild>
                   <Link to="/browse" search={DEFAULT_BROWSE_SEARCH} className={NAV_LINK_CLASS}>
                     Browse
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link to="/leaderboard" className={NAV_LINK_CLASS}>
+                    Leaderboard
                   </Link>
                 </SheetClose>
                 {SECTION_LINKS.map((item) => (
