@@ -99,13 +99,13 @@ values
   (
     'Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV), Bhopal',
     'Jawaharlal Nehru College of Technology, Rewa',
-    'jnctrewa.org',
+    'jnctrewa.com',
     'https://rewa.nic.in/en/public-utility/jawaharlal-nehru-college-of-technology/'
   ),
   (
     'Awadhesh Pratap Singh University (APSU), Rewa',
     'Jawaharlal Nehru College of Technology, Rewa',
-    'jnctrewa.org',
+    'jnctrewa.com',
     'https://rewa.nic.in/en/public-utility/jawaharlal-nehru-college-of-technology/'
   ),
   (
