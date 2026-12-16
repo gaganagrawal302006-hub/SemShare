@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { describeAuthError } from "@/lib/auth-errors";
 import { useAuth } from "@/lib/auth-context";
 import { useOwnResources } from "@/lib/resource-queries";
@@ -46,7 +47,7 @@ function ProfilePage() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [profileDialog, setProfileDialog] = useState<"confirm" | "success" | null>(null);
   const [collegeEmail, setCollegeEmail] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [verificationBusy, setVerificationBusy] = useState(false);
@@ -131,12 +132,15 @@ function ProfilePage() {
     }
   };
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setError("");
+    setProfileDialog("confirm");
+  };
+
+  const confirmProfileSave = async () => {
     setSaving(true);
     setError("");
-    setSaved(false);
-
     try {
       await updateProfile({
         display_name: displayName.trim() || "New member",
@@ -153,8 +157,9 @@ function ProfilePage() {
         batch_label: academic.batch.trim() || null,
         semester_label: academic.semester.trim() || null,
       });
-      setSaved(true);
+      setProfileDialog("success");
     } catch (saveError) {
+      setProfileDialog(null);
       setError(describeAuthError(saveError));
     } finally {
       setSaving(false);
@@ -201,12 +206,6 @@ function ProfilePage() {
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               ) : null}
-              {saved ? (
-                <Alert>
-                  <AlertDescription>Profile saved.</AlertDescription>
-                </Alert>
-              ) : null}
-
               <div className="space-y-2">
                 <ProfileAvatarEditor />
                 <p className="truncate text-xs text-muted-foreground">Signed in as {user?.email}</p>
@@ -361,6 +360,33 @@ function ProfilePage() {
           </div>
         </>
       )}
+      <Dialog open={profileDialog === "confirm"} onOpenChange={(open) => { if (!open && !saving) setProfileDialog(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save profile changes?</DialogTitle>
+            <DialogDescription>
+              Your display name and academic details will be updated on your SemShare profile.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={saving} onClick={() => setProfileDialog(null)}>Cancel</Button>
+            <Button type="button" disabled={saving} onClick={() => void confirmProfileSave()}>
+              {saving ? "Saving…" : "Confirm and save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={profileDialog === "success"} onOpenChange={(open) => { if (!open) setProfileDialog(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Profile updated successfully</DialogTitle>
+            <DialogDescription>Your profile changes have been saved.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" onClick={() => setProfileDialog(null)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AccountPage>
   );
 }
