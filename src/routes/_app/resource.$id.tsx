@@ -15,6 +15,7 @@ import {
   Trash2,
   Upload,
   UserRound,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -348,6 +349,20 @@ function ResourceDetail({ resource }: { resource: Resource }) {
 
                   {fileUrl ? (
                     <div className="mt-4 overflow-hidden rounded-lg border border-border">
+                      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-3 py-2">
+                        <span className="text-sm font-medium text-foreground">File preview</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setFileUrl("")}
+                          aria-label="Close file preview"
+                          className="h-8 gap-1.5"
+                        >
+                          <X className="size-4" aria-hidden="true" />
+                          Close preview
+                        </Button>
+                      </div>
                       <iframe
                         src={fileUrl}
                         title={`Preview of ${resource.title}`}
