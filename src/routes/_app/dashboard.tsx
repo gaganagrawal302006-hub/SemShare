@@ -154,9 +154,12 @@ function ContributorRecognition() {
       <div className="mt-5 border-t pt-4">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your college cohort</h3>
         {college.length ? <ol className="mt-2 space-y-2">{college.slice(0, 5).map((row, index) => (
-          <li key={row.contributor_id} className="flex justify-between gap-3 text-sm">
+          <li key={row.contributor_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="truncate">{index + 1}. {row.display_name}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{row.verified_voters}/{row.eligible_students} · {row.participation_rate}%</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="text-xs text-muted-foreground">{row.verified_voters}/{row.eligible_students} · {row.participation_rate}%</span>
+              <Badge variant="outline">{row.reward_eligible ? "Reward eligible" : row.required_voters + " needed"}</Badge>
+            </span>
           </li>
         ))}</ol> : <p className="mt-2 text-xs text-muted-foreground">College rankings appear after verified students in your cohort participate.</p>}
       </div>
