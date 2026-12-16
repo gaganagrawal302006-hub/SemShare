@@ -9,7 +9,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -358,57 +357,65 @@ function UploadForm() {
             </p>
           </div>
 
-          <RadioGroup
-            value={publishNow ? "publish" : "draft"}
-            onValueChange={(value) => {
-              setPublishNow(value === "publish");
-              setError("");
-            }}
-            disabled={uploading}
-            className="gap-3"
-          >
-            <label
-              htmlFor="visibility-draft"
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              aria-pressed={!publishNow}
+              disabled={uploading}
+              onClick={() => {
+                setPublishNow(false);
+                setError("");
+              }}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                "flex w-full cursor-pointer items-start gap-3 rounded-xl border-2 p-4 text-left transition-colors",
                 !publishNow
-                  ? "border-primary/60 bg-primary/5"
-                  : "border-border hover:border-primary/30",
+                  ? "border-primary/60 bg-background shadow-sm"
+                  : "border-border bg-card hover:border-primary/40",
                 uploading && "cursor-not-allowed opacity-60",
               )}
             >
-              <RadioGroupItem id="visibility-draft" value="draft" className="mt-0.5" />
               <span className="space-y-0.5">
-                <span className="block text-sm font-medium text-foreground">Save as draft</span>
+                <span className="block text-sm font-semibold text-foreground">Save as draft</span>
                 <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Upload the resource privately. Only you can see it, and it will not appear in the
-                  public Browse library.
+                  Keep this resource private. Only you can see it until you publish it later.
                 </span>
               </span>
-            </label>
+            </button>
 
-            <label
-              htmlFor="visibility-publish"
+            <button
+              type="button"
+              aria-pressed={publishNow}
+              disabled={uploading}
+              onClick={() => {
+                setPublishNow(true);
+                setError("");
+              }}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                "flex w-full cursor-pointer items-start gap-3 rounded-xl border-2 p-4 text-left transition-colors",
                 publishNow
-                  ? "border-primary/60 bg-primary/5"
-                  : "border-border hover:border-primary/30",
+                  ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary/20"
+                  : "border-border bg-card hover:border-primary/40",
                 uploading && "cursor-not-allowed opacity-60",
               )}
             >
-              <RadioGroupItem id="visibility-publish" value="publish" className="mt-0.5" />
               <span className="space-y-0.5">
-                <span className="block text-sm font-medium text-foreground">
+                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   Publish immediately
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                    Go live
+                  </span>
                 </span>
                 <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Make the resource visible in the library as soon as it finishes uploading. You can
-                  unpublish it at any time.
+                  Make this resource visible to students in Browse as soon as the upload completes.
                 </span>
               </span>
-            </label>
-          </RadioGroup>
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            After selecting an option, use the submit button below. It changes to
+            <span className="font-semibold text-foreground"> Publish resource </span>
+            when Publish immediately is selected.
+          </p>
         </div>
 
 
