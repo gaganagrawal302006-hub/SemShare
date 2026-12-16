@@ -86,19 +86,24 @@ function LoginPage() {
     setSubmitting(true);
     setError("");
 
-    const { error: signInError } = await client.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const { error: signInError } = await client.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (signInError) {
-      setError(describeAuthError(signInError));
+      if (signInError) {
+        setError(describeAuthError(signInError));
+        return;
+      }
+
+      router.history.push(destination);
+    } catch (requestError) {
+      console.error("[SemShare] Sign-in request failed.", requestError);
+      setError("We couldn't reach the sign-in service. Check your connection and try again.");
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    router.history.push(destination);
-    setSubmitting(false);
   };
 
   return (
