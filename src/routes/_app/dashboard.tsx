@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  BookOpen,
   Compass,
   Eye,
   Loader2,
