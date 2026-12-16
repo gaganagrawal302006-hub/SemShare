@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LogOut, Save } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { createClient } from "@supabase/supabase-js";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
@@ -17,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { describeAuthError } from "@/lib/auth-errors";
 import { useAuth } from "@/lib/auth-context";
 import { useOwnResources } from "@/lib/resource-queries";
-import { getSupabaseClient, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_app/profile")({
   head: () => ({
@@ -49,7 +48,6 @@ function ProfilePage() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [collegeEmail, setCollegeEmail] = useState("");
-  const [collegeCode, setCollegeCode] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [verificationBusy, setVerificationBusy] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState("");
@@ -266,33 +264,18 @@ function ProfilePage() {
                     setVerificationBusy(true); setVerificationError(""); setVerificationMessage("");
                     try {
                       const supabase = getSupabaseClient();
-                      if (!supabase || !SUPABASE_URL || !SUPABASE_PUBLIC_KEY) throw new Error("SemShare authentication is not configured.");
-                      if (!challengeId) {
-                        const { data, error } = await supabase.functions.invoke("college-email-verification", { body: { action: "start", email: collegeEmail } });
-                        if (error) throw error;
-                        if (data?.error) throw new Error(data.error);
-                        setChallengeId(data.challengeId);
-                        setVerificationMessage("A one-time code has been sent to your college email. Check your inbox and spam folder.");
-                      } else {
-                        const temporary = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
-                          auth: { storageKey: "semshare:college-email-verification", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-                        });
-                        const { data: otpData, error: otpError } = await temporary.auth.verifyOtp({
-                          email: collegeEmail.trim().toLowerCase(), token: collegeCode.trim(), type: "email"
-                        });
-                        if (otpError) throw otpError;
-                        const accessToken = otpData.session?.access_token;
-                        if (!accessToken) throw new Error("No verification session was returned. Request a new code.");
-                        const { data, error } = await supabase.functions.invoke("college-email-verification", {
-                          body: { action: "finish", challengeId, email: collegeEmail, collegeAccessToken: accessToken }
-                        });
-                        await temporary.auth.signOut();
-                        if (error) throw error;
-                        if (data?.error) throw new Error(data.error);
-                        setChallengeId(""); setCollegeCode("");
-                        setVerificationMessage("College email verified successfully. Your SemShare account remains signed in.");
-                        window.location.reload();
-                      }
+                      if (!supabase) throw new Error("SemShare authentication is not configured.");
+                      const { data, error } = await supabase.functions.invoke("college-email-verification", {
+                        body: {
+                          action: "start",
+                          email: collegeEmail,
+                          redirectOrigin: window.location.origin,
+                        },
+                      });
+                      if (error) throw error;
+                      if (data?.error) throw new Error(data.error);
+                      setChallengeId(data.challengeId);
+                      setVerificationMessage("A confirmation link has been sent to your college email. Open it in this same browser while signed in to SemShare. Your SemShare login email and session will remain unchanged.");
                     } catch (err) {
                       setVerificationError(err instanceof Error ? err.message : "College verification failed.");
                     } finally { setVerificationBusy(false); }
@@ -301,17 +284,11 @@ function ProfilePage() {
                       <Label htmlFor="college-email">College email address</Label>
                       <Input id="college-email" type="email" required value={collegeEmail} onChange={(event) => setCollegeEmail(event.target.value)} placeholder="you@college.edu" disabled={verificationBusy || Boolean(challengeId)} />
                     </div>
-                    {challengeId ? (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="college-email-code">Email verification code</Label>
-                        <Input id="college-email-code" inputMode="numeric" autoComplete="one-time-code" value={collegeCode} onChange={(event) => setCollegeCode(event.target.value)} placeholder="Enter code from your inbox" required maxLength={8} />
-                      </div>
-                    ) : null}
                     <div className="flex flex-wrap gap-2">
-                      <Button type="submit" size="sm" disabled={verificationBusy || !collegeEmail.trim() || (Boolean(challengeId) && !collegeCode.trim())}>
-                        {verificationBusy ? "Please wait…" : challengeId ? "Verify college email" : "Send verification code"}
+                      <Button type="submit" size="sm" disabled={verificationBusy || !collegeEmail.trim() || Boolean(challengeId)}>
+                        {verificationBusy ? "Please wait…" : challengeId ? "Confirmation link sent" : "Send confirmation link"}
                       </Button>
-                      {challengeId ? <Button type="button" size="sm" variant="outline" onClick={() => { setChallengeId(""); setCollegeCode(""); setVerificationMessage(""); }}>Change email</Button> : null}
+                      {challengeId ? <Button type="button" size="sm" variant="outline" onClick={() => { setChallengeId(""); setVerificationMessage(""); }}>Use another email</Button> : null}
                     </div>
                   </form>
                 )}
