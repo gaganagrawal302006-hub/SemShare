@@ -304,31 +304,60 @@ async function loadOwners(ownerIds: string[]): Promise<Map<string, PublicProfile
     if (error) {
       return owners;
     }
+
     const profileRows = (data as unknown as PublicProfileRow[] | null) ?? [];
-    await Promise.all(profileRows.map(async (row) => {
-      let avatarUrl = row.avatar_url;
-      if (avatarUrl) {
-        let avatarPath = avatarUrl;
-        if (avatarPath.startsWith("http")) {
-          const publicMarker = "/object/public/avatars/";
-          const signedMarker = "/object/sign/avatars/";
-          const marker = avatarPath.includes(publicMarker) ? publicMarker : signedMarker;
-          const markerIndex = avatarPath.indexOf(marker);
-          avatarPath = markerIndex >= 0
-            ? decodeURIComponent(avatarPath.slice(markerIndex + marker.length).split("?")[0])
-            : "";
-        }
-        if (avatarPath) {
-          const { data: signedAvatar } = await client.storage
-            .from("avatars")
-            .createSignedUrl(avatarPath, 60 * 60);
-          avatarUrl = signedAvatar?.signedUrl ?? null;
-        } else {
-          avatarUrl = null;
+    const pathsByOwner = new Map<string, string>();
+    const uniquePaths = new Set<string>();
+
+    for (const row of profileRows) {
+      if (!row.avatar_url) {
+        owners.set(row.id, row);
+        continue;
+      }
+
+      let avatarPath = row.avatar_url;
+      if (avatarPath.startsWith("http")) {
+        const publicMarker = "/object/public/avatars/";
+        const signedMarker = "/object/sign/avatars/";
+        const marker = avatarPath.includes(publicMarker) ? publicMarker : signedMarker;
+        const markerIndex = avatarPath.indexOf(marker);
+        avatarPath = markerIndex >= 0
+          ? decodeURIComponent(avatarPath.slice(markerIndex + marker.length).split("?")[0])
+          : "";
+      }
+
+      if (avatarPath) {
+        pathsByOwner.set(row.id, avatarPath);
+        uniquePaths.add(avatarPath);
+      } else {
+        owners.set(row.id, { ...row, avatar_url: null });
+      }
+    }
+
+    // Sign all contributor avatars in one Storage request rather than one
+    // request per student. This avoids an N+1 network pattern on large lists.
+    if (uniquePaths.size > 0) {
+      const paths = [...uniquePaths];
+      const { data: signedRows, error: signingError } = await client.storage
+        .from("avatars")
+        .createSignedUrls(paths, 60 * 60);
+      const signedByPath = new Map<string, string>();
+      if (!signingError) {
+        for (const signed of signedRows ?? []) {
+          if (signed.path && signed.signedUrl) {
+            signedByPath.set(signed.path, signed.signedUrl);
+          }
         }
       }
-      owners.set(row.id, { ...row, avatar_url: avatarUrl });
-    }));
+
+      for (const row of profileRows) {
+        const avatarPath = pathsByOwner.get(row.id);
+        owners.set(row.id, {
+          ...row,
+          avatar_url: avatarPath ? signedByPath.get(avatarPath) ?? null : row.avatar_url,
+        });
+      }
+    }
   } catch {
     // Contributor names are cosmetic; the resources themselves already loaded.
   }
