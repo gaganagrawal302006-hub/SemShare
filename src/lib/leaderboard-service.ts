@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { getSupabaseClient } from "./supabase";
 
 export interface OverallContributor {
@@ -74,5 +76,25 @@ export async function loadContributorLeaderboards(): Promise<ContributorLeaderbo
     college: Array.isArray(data.college) ? data.college : [],
     viewerCollegeVerified: data.viewerCollegeVerified === true,
     viewerCohort: data.viewerCohort ?? null,
+  };
+}
+
+
+/** Shared cached query so dashboard and leaderboard do not fetch rankings twice. */
+export function useContributorLeaderboards() {
+  const query = useQuery({
+    queryKey: ["leaderboards"],
+    queryFn: loadContributorLeaderboards,
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+  });
+
+  return {
+    rankings: query.data ?? null,
+    loading: query.isPending,
+    error: query.error instanceof Error ? query.error.message : "",
+    refresh: () => void query.refetch(),
+    refreshing: query.isFetching,
   };
 }
