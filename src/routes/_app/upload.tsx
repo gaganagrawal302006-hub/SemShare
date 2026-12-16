@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BookOpen, CheckCircle2, FileUp, Info, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, BookOpen, FileUp, Info, Loader2, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
