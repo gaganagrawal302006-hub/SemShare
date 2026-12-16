@@ -92,6 +92,14 @@ interface ResourceRow {
   version: number | null;
   created_at: string;
   updated_at: string;
+  university_label: string | null;
+  college_label: string | null;
+  course_label: string | null;
+  branch_label: string | null;
+  batch_label: string | null;
+  semester_label: string | null;
+  subject_label: string | null;
+  unit_label: string | null;
   universities?: NamedRow | NamedRow[] | null;
   colleges?: NamedRow | NamedRow[] | null;
   courses?: NamedRow | NamedRow[] | null;
@@ -129,6 +137,14 @@ const RESOURCE_SELECT = [
   "version",
   "created_at",
   "updated_at",
+  "university_label",
+  "college_label",
+  "course_label",
+  "branch_label",
+  "batch_label",
+  "semester_label",
+  "subject_label",
+  "unit_label",
   "universities(name)",
   "colleges(name)",
   "courses(name)",
@@ -237,15 +253,15 @@ function mapResourceRow(
     sizeBytes: toNumber(row.size_bytes),
     hasFile: storagePath.length > 0,
     externalUrl: row.external_url ?? "",
-    university: namedValue(row.universities),
-    college: namedValue(row.colleges),
-    course: namedValue(row.courses),
-    branch: namedValue(row.branches),
+    university: row.university_label ?? namedValue(row.universities),
+    college: row.college_label ?? namedValue(row.colleges),
+    course: row.course_label ?? namedValue(row.courses),
+    branch: row.branch_label ?? namedValue(row.branches),
     scheme: namedValue(row.schemes),
-    batch: labelValue(row.admission_batches),
-    semester: labelValue(row.semesters),
-    subject: namedValue(row.subjects),
-    unit: titleValue(row.units),
+    batch: row.batch_label ?? labelValue(row.admission_batches),
+    semester: row.semester_label ?? labelValue(row.semesters),
+    subject: row.subject_label ?? namedValue(row.subjects),
+    unit: row.unit_label ?? titleValue(row.units),
   };
 }
 
@@ -544,6 +560,14 @@ export interface NewResourceInput {
   subjectId: string | null;
   unitId?: string | null;
   externalUrl?: string | null;
+  universityLabel?: string | null;
+  collegeLabel?: string | null;
+  courseLabel?: string | null;
+  branchLabel?: string | null;
+  batchLabel?: string | null;
+  semesterLabel?: string | null;
+  subjectLabel?: string | null;
+  unitLabel?: string | null;
 }
 
 /**
@@ -585,6 +609,14 @@ export async function createUploadedResource(
     semester_id: input.semesterId,
     subject_id: input.subjectId,
     unit_id: input.unitId ?? null,
+    university_label: input.universityLabel ?? null,
+    college_label: input.collegeLabel ?? null,
+    course_label: input.courseLabel ?? null,
+    branch_label: input.branchLabel ?? null,
+    batch_label: input.batchLabel ?? null,
+    semester_label: input.semesterLabel ?? null,
+    subject_label: input.subjectLabel ?? null,
+    unit_label: input.unitLabel ?? null,
     external_url: null,
     storage_path: target.path,
     mime_type: file.type,
@@ -630,6 +662,14 @@ export async function createLinkedResource(input: NewResourceInput): Promise<str
       semester_id: input.semesterId,
       subject_id: input.subjectId,
       unit_id: input.unitId ?? null,
+      university_label: input.universityLabel ?? null,
+      college_label: input.collegeLabel ?? null,
+      course_label: input.courseLabel ?? null,
+      branch_label: input.branchLabel ?? null,
+      batch_label: input.batchLabel ?? null,
+      semester_label: input.semesterLabel ?? null,
+      subject_label: input.subjectLabel ?? null,
+      unit_label: input.unitLabel ?? null,
       external_url: url,
       storage_path: null,
       mime_type: null,
