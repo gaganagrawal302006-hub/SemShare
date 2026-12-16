@@ -131,27 +131,26 @@ function HomePage() {
   };
 
   return (
-    <>
-      <section id="discover" className="scroll-mt-20 border-b border-border">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:px-8 lg:py-16">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-              <GraduationCap className="size-3.5 text-primary" aria-hidden="true" />
-              Organized around your college curriculum
+    <main className="home-v2">
+      <section id="discover" className="home-v2__hero scroll-mt-20">
+        <div className="home-v2__hero-inner mx-auto grid w-full max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.12fr_0.88fr] lg:px-8 lg:py-24">
+          <div className="home-v2__hero-copy">
+            <span className="home-v2__eyebrow home-v2__hero-eyebrow inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
+              <GraduationCap className="size-3.5" aria-hidden="true" />
+              A shared study library, built around your curriculum
             </span>
 
-            <h1 className="font-display mt-5 text-4xl leading-tight text-foreground sm:text-5xl">
-              Find what you need. Share what you know.
+            <h1 className="home-v2__hero-title mt-6 text-4xl leading-tight sm:text-6xl">
+              Make every semester <span>a little easier.</span>
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
-              Notes, previous-year papers, assignments and practical material — filed by university,
-              college, branch, semester and subject, so a useful resource stops disappearing into a
-              group chat.
+            <p className="home-v2__hero-copy-text mt-5 max-w-xl text-base leading-relaxed sm:text-lg">
+              Find notes, previous-year papers, assignments and practicals from students who know
+              your syllabus — organised by college, branch, semester and subject.
             </p>
 
             <form
-              className="mt-6 flex flex-col gap-2 sm:flex-row"
+              className="home-v2__search mt-8 flex flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
                 goToBrowse({ ...DEFAULT_BROWSE_SEARCH, q: query.trim() });
@@ -173,8 +172,8 @@ function HomePage() {
                   className="h-11 pl-9"
                 />
               </div>
-              <Button type="submit" size="lg" className="h-11">
-                Search
+              <Button type="submit" size="lg" className="home-v2__search-button h-11">
+                Find resources <ArrowRight className="size-4" />
               </Button>
             </form>
 
@@ -192,7 +191,7 @@ function HomePage() {
             </div>
 
             {status === "ready" && !user ? (
-              <div className="mt-6 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+              <div className="home-v2__welcome-card mt-6 flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-semibold text-foreground">New to SemShare?</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -214,42 +213,37 @@ function HomePage() {
             ) : null}
           </div>
 
-          <div className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-center gap-2">
-              <GraduationCap className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">How resources are filed</h2>
+          <aside className="home-v2__path-card">
+            <div className="home-v2__path-card-top">
+              <span>YOUR STUDY SPACE</span>
+              <span className="home-v2__path-status"><span /> CURRICULUM-FIRST</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Every upload is tagged with your academic path, so the library can be narrowed to
-              exactly what your semester needs.
-            </p>
-
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {ACADEMIC_LEVELS.map((level) => (
-                <li
-                  key={level}
-                  className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                >
-                  {level}
-                </li>
+            <div className="home-v2__path-heading">
+              <span className="home-v2__path-icon"><GraduationCap className="size-6" aria-hidden="true" /></span>
+              <div>
+                <h2>Everything in its place.</h2>
+                <p>From your university down to the exact unit.</p>
+              </div>
+            </div>
+            <div className="home-v2__path-list" aria-label="Academic organisation">
+              {ACADEMIC_LEVELS.map((level, index) => (
+                <span key={level} className="home-v2__path-item">
+                  <span>{String(index + 1).padStart(2, "0")}</span>{level}
+                </span>
               ))}
-            </ul>
+            </div>
 
-            <p className="mt-4 text-xs text-muted-foreground">
-              Set your path once in{" "}
-              <Link
-                to="/profile"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                your profile
-              </Link>{" "}
-              and it pre-fills every upload.
-            </p>
-          </div>
+            <div className="home-v2__path-card-bottom">
+              <p>Set your path once. Keep every upload organised.</p>
+              <Link to="/profile" className="home-v2__path-link">
+                Set up profile <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          </aside>
         </div>
       </section>
 
-      <section id="categories" className="scroll-mt-20 border-b border-border">
+      <section id="categories" className="home-v2__section home-v2__categories scroll-mt-20">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Categories</p>
           <h2 className="font-display mt-1 text-2xl text-foreground sm:text-3xl">
@@ -265,7 +259,7 @@ function HomePage() {
                 key={type}
                 to="/browse"
                 search={{ ...DEFAULT_BROWSE_SEARCH, type }}
-                className="group cursor-pointer rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40"
+                className="home-v2__category-card group cursor-pointer rounded-xl border p-4 text-left transition-colors"
               >
                 <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <ResourceTypeIcon type={type} />
@@ -280,7 +274,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section id="library" className="scroll-mt-20 border-b border-border">
+      <section id="library" className="home-v2__section home-v2__library scroll-mt-20">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -348,7 +342,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section id="recognition" className="scroll-mt-20">
+      <section id="recognition" className="home-v2__section home-v2__recognition scroll-mt-20">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Recognition</p>
           <h2 className="font-display mt-1 text-2xl text-foreground sm:text-3xl">
@@ -436,6 +430,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-    </>
+    </main>
   );
 }
