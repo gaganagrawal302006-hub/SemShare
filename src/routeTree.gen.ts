@@ -11,16 +11,20 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAboutRouteImport } from './routes/_app/about'
 import { Route as AppBrowseRouteImport } from './routes/_app/browse'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
+import { Route as AppGuideRouteImport } from './routes/_app/guide'
+import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppLoginRouteImport } from './routes/_app/login'
+import { Route as AppPrivacyRouteImport } from './routes/_app/privacy'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppResetPasswordRouteImport } from './routes/_app/reset-password'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSignupRouteImport } from './routes/_app/signup'
 import { Route as AppUploadRouteImport } from './routes/_app/upload'
+import { Route as AppAdminCollegeVerificationRouteImport } from './routes/_app/admin.college-verification'
 import { Route as AppAuthCallbackRouteImport } from './routes/_app/auth.callback'
 import { Route as AppResourceIdRouteImport } from './routes/_app/resource.$id'
 
@@ -33,6 +37,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAboutRoute = AppAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBrowseRoute = AppBrowseRouteImport.update({
   id: '/browse',
   path: '/browse',
@@ -43,19 +52,29 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
-  id: '/leaderboard',
-  path: '/leaderboard',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
   getParentRoute: () => AppRoute,
 } as any)
+const AppGuideRoute = AppGuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLoginRoute = AppLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPrivacyRoute = AppPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -83,6 +102,12 @@ const AppUploadRoute = AppUploadRouteImport.update({
   path: '/upload',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminCollegeVerificationRoute =
+  AppAdminCollegeVerificationRouteImport.update({
+    id: '/admin/college-verification',
+    path: '/admin/college-verification',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppAuthCallbackRoute = AppAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -96,48 +121,60 @@ const AppResourceIdRoute = AppResourceIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/about': typeof AppAboutRoute
   '/browse': typeof AppBrowseRoute
   '/dashboard': typeof AppDashboardRoute
-  '/leaderboard': typeof AppLeaderboardRoute
   '/forgot-password': typeof AppForgotPasswordRoute
+  '/guide': typeof AppGuideRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/login': typeof AppLoginRoute
+  '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
   '/reset-password': typeof AppResetPasswordRoute
   '/settings': typeof AppSettingsRoute
   '/signup': typeof AppSignupRoute
   '/upload': typeof AppUploadRoute
+  '/admin/college-verification': typeof AppAdminCollegeVerificationRoute
   '/auth/callback': typeof AppAuthCallbackRoute
   '/resource/$id': typeof AppResourceIdRoute
 }
 export interface FileRoutesByTo {
+  '/about': typeof AppAboutRoute
   '/browse': typeof AppBrowseRoute
   '/dashboard': typeof AppDashboardRoute
-  '/leaderboard': typeof AppLeaderboardRoute
   '/forgot-password': typeof AppForgotPasswordRoute
+  '/guide': typeof AppGuideRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/login': typeof AppLoginRoute
+  '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
   '/reset-password': typeof AppResetPasswordRoute
   '/settings': typeof AppSettingsRoute
   '/signup': typeof AppSignupRoute
   '/upload': typeof AppUploadRoute
   '/': typeof AppIndexRoute
+  '/admin/college-verification': typeof AppAdminCollegeVerificationRoute
   '/auth/callback': typeof AppAuthCallbackRoute
   '/resource/$id': typeof AppResourceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/about': typeof AppAboutRoute
   '/_app/browse': typeof AppBrowseRoute
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/leaderboard': typeof AppLeaderboardRoute
   '/_app/forgot-password': typeof AppForgotPasswordRoute
+  '/_app/guide': typeof AppGuideRoute
+  '/_app/leaderboard': typeof AppLeaderboardRoute
   '/_app/login': typeof AppLoginRoute
+  '/_app/privacy': typeof AppPrivacyRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/reset-password': typeof AppResetPasswordRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/signup': typeof AppSignupRoute
   '/_app/upload': typeof AppUploadRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/admin/college-verification': typeof AppAdminCollegeVerificationRoute
   '/_app/auth/callback': typeof AppAuthCallbackRoute
   '/_app/resource/$id': typeof AppResourceIdRoute
 }
@@ -145,47 +182,59 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/browse'
     | '/dashboard'
-    | '/leaderboard'
     | '/forgot-password'
+    | '/guide'
+    | '/leaderboard'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/settings'
     | '/signup'
     | '/upload'
+    | '/admin/college-verification'
     | '/auth/callback'
     | '/resource/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/about'
     | '/browse'
     | '/dashboard'
-    | '/leaderboard'
     | '/forgot-password'
+    | '/guide'
+    | '/leaderboard'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/settings'
     | '/signup'
     | '/upload'
     | '/'
+    | '/admin/college-verification'
     | '/auth/callback'
     | '/resource/$id'
   id:
     | '__root__'
     | '/_app'
+    | '/_app/about'
     | '/_app/browse'
     | '/_app/dashboard'
-    | '/_app/leaderboard'
     | '/_app/forgot-password'
+    | '/_app/guide'
+    | '/_app/leaderboard'
     | '/_app/login'
+    | '/_app/privacy'
     | '/_app/profile'
     | '/_app/reset-password'
     | '/_app/settings'
     | '/_app/signup'
     | '/_app/upload'
     | '/_app/'
+    | '/_app/admin/college-verification'
     | '/_app/auth/callback'
     | '/_app/resource/$id'
   fileRoutesById: FileRoutesById
@@ -210,6 +259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/about': {
+      id: '/_app/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AppAboutRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/browse': {
       id: '/_app/browse'
       path: '/browse'
@@ -224,13 +280,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/leaderboard': {
-      id: '/_app/leaderboard'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof AppLeaderboardRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/forgot-password': {
       id: '/_app/forgot-password'
       path: '/forgot-password'
@@ -238,11 +287,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppForgotPasswordRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/guide': {
+      id: '/_app/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof AppGuideRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/leaderboard': {
+      id: '/_app/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof AppLeaderboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/login': {
       id: '/_app/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof AppLoginRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/privacy': {
+      id: '/_app/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof AppPrivacyRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/profile': {
@@ -280,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUploadRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/college-verification': {
+      id: '/_app/admin/college-verification'
+      path: '/admin/college-verification'
+      fullPath: '/admin/college-verification'
+      preLoaderRoute: typeof AppAdminCollegeVerificationRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/auth/callback': {
       id: '/_app/auth/callback'
       path: '/auth/callback'
@@ -298,33 +375,41 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAboutRoute: typeof AppAboutRoute
   AppBrowseRoute: typeof AppBrowseRoute
   AppDashboardRoute: typeof AppDashboardRoute
-  AppLeaderboardRoute: typeof AppLeaderboardRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
+  AppGuideRoute: typeof AppGuideRoute
+  AppLeaderboardRoute: typeof AppLeaderboardRoute
   AppLoginRoute: typeof AppLoginRoute
+  AppPrivacyRoute: typeof AppPrivacyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppResetPasswordRoute: typeof AppResetPasswordRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSignupRoute: typeof AppSignupRoute
   AppUploadRoute: typeof AppUploadRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAdminCollegeVerificationRoute: typeof AppAdminCollegeVerificationRoute
   AppAuthCallbackRoute: typeof AppAuthCallbackRoute
   AppResourceIdRoute: typeof AppResourceIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAboutRoute: AppAboutRoute,
   AppBrowseRoute: AppBrowseRoute,
   AppDashboardRoute: AppDashboardRoute,
-  AppLeaderboardRoute: AppLeaderboardRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
+  AppGuideRoute: AppGuideRoute,
+  AppLeaderboardRoute: AppLeaderboardRoute,
   AppLoginRoute: AppLoginRoute,
+  AppPrivacyRoute: AppPrivacyRoute,
   AppProfileRoute: AppProfileRoute,
   AppResetPasswordRoute: AppResetPasswordRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSignupRoute: AppSignupRoute,
   AppUploadRoute: AppUploadRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAdminCollegeVerificationRoute: AppAdminCollegeVerificationRoute,
   AppAuthCallbackRoute: AppAuthCallbackRoute,
   AppResourceIdRoute: AppResourceIdRoute,
 }
