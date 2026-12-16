@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "semshare",
+  "compatibility_date": "2026-12-16",
+  // TanStack Start's custom server entry (src/server.ts) wraps the framework
+  // handler with the app's SSR error handling. See:
+  // https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/#custom-entrypoints
+  "main": "src/server.ts",
+  "observability": {
+    "enabled": true
+  }
+}
