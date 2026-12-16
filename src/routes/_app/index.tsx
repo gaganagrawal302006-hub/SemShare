@@ -71,8 +71,7 @@ const ACADEMIC_LEVELS: string[] = [
   "Unit",
 ];
 
-const CATEGORY_CHIP_CLASS =
-  "cursor-pointer rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground";
+const CATEGORY_CHIP_CLASS = "cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors";
 
 const RECOGNITION_RULES = [
   {
@@ -132,26 +131,26 @@ function HomePage() {
 
   return (
     <>
-      <section id="discover" className="scroll-mt-20 border-b border-border">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:px-8 lg:py-16">
+      <section id="discover" className="home-hero scroll-mt-20">
+        <div className="home-hero__inner">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span className="home-hero__eyebrow inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
               <GraduationCap className="size-3.5 text-primary" aria-hidden="true" />
               Organized around your college curriculum
             </span>
 
-            <h1 className="font-display mt-5 text-4xl leading-tight text-foreground sm:text-5xl">
+            <h1 className="home-hero__title font-display mt-5 text-4xl leading-tight text-foreground sm:text-5xl">
               Find what you need. Share what you know.
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+            <p className="home-hero__description mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
               Notes, previous-year papers, assignments and practical material — filed by university,
               college, branch, semester and subject, so a useful resource stops disappearing into a
               group chat.
             </p>
 
             <form
-              className="mt-6 flex flex-col gap-2 sm:flex-row"
+              className="home-hero__search mt-6 flex flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
                 goToBrowse({ ...DEFAULT_BROWSE_SEARCH, q: query.trim() });
@@ -178,7 +177,7 @@ function HomePage() {
               </Button>
             </form>
 
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Browse by category">
+            <div className="home-hero__chips mt-4 flex flex-wrap gap-2" role="group" aria-label="Browse by category">
               {RESOURCE_TYPES.map((type) => (
                 <Link
                   key={type}
@@ -214,7 +213,7 @@ function HomePage() {
             ) : null}
           </div>
 
-          <div className="rounded-xl border bg-card p-5 shadow-sm">
+          <div className="home-hero__visual rounded-xl border bg-card p-5 shadow-sm">
             <div className="flex items-center gap-2">
               <GraduationCap className="size-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-foreground">How resources are filed</h2>
@@ -249,7 +248,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section id="categories" className="scroll-mt-20 border-b border-border">
+      <section id="categories" className="editorial-section scroll-mt-20 border-b border-border">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Categories</p>
           <h2 className="font-display mt-1 text-2xl text-foreground sm:text-3xl">
@@ -265,7 +264,7 @@ function HomePage() {
                 key={type}
                 to="/browse"
                 search={{ ...DEFAULT_BROWSE_SEARCH, type }}
-                className="group cursor-pointer rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40"
+                className="category-tile group cursor-pointer rounded-xl border bg-card p-5 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40"
               >
                 <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <ResourceTypeIcon type={type} />
@@ -280,7 +279,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section id="library" className="scroll-mt-20 border-b border-border">
+      <section id="library" className="editorial-section scroll-mt-20 border-b border-border">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -348,7 +347,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section id="recognition" className="scroll-mt-20">
+      <section id="recognition" className="editorial-section scroll-mt-20">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Recognition</p>
           <h2 className="font-display mt-1 text-2xl text-foreground sm:text-3xl">
