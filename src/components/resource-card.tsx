@@ -28,7 +28,7 @@ export function ResourceCard({ resource }: { resource: Resource }) {
       aria-label={`View details for ${resource.title}`}
       className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <article className="flex h-full flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm transition-shadow group-hover:border-primary/40 group-hover:shadow-md">
+      <article className="resource-card flex h-full flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm transition-shadow group-hover:border-primary/40 group-hover:shadow-md">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
