@@ -62,6 +62,12 @@ export interface ProfileUpdate {
   branch_id?: string | null;
   batch_id?: string | null;
   semester_id?: string | null;
+  university_name?: string | null;
+  college_name?: string | null;
+  course_name?: string | null;
+  branch_name?: string | null;
+  batch_label?: string | null;
+  semester_label?: string | null;
 }
 
 interface AuthContextValue {
@@ -121,6 +127,12 @@ const PROFILE_SELECT = [
   "branch_id",
   "batch_id",
   "semester_id",
+  "university_name",
+  "college_name",
+  "course_name",
+  "branch_name",
+  "batch_label",
+  "semester_label",
   "verification_status",
   "universities(name)",
   "colleges(name)",
@@ -155,6 +167,12 @@ interface ProfileRow {
   branch_id: string | null;
   batch_id: string | null;
   semester_id: string | null;
+  university_name: string | null;
+  college_name: string | null;
+  course_name: string | null;
+  branch_name: string | null;
+  batch_label: string | null;
+  semester_label: string | null;
   verification_status: string | null;
   universities?: NamedRow | NamedRow[] | null;
   colleges?: NamedRow | NamedRow[] | null;
@@ -190,12 +208,12 @@ function mapProfile(row: ProfileRow): AppProfile {
     semesterId: row.semester_id,
     verificationStatus: toVerificationStatus(row.verification_status),
     academic: {
-      university: embed(row.universities)?.name ?? "",
-      college: embed(row.colleges)?.name ?? "",
-      course: embed(row.courses)?.name ?? "",
-      branch: embed(row.branches)?.name ?? "",
-      batch: embed(row.admission_batches)?.label ?? "",
-      semester: embed(row.semesters)?.label ?? "",
+      university: row.university_name ?? embed(row.universities)?.name ?? "",
+      college: row.college_name ?? embed(row.colleges)?.name ?? "",
+      course: row.course_name ?? embed(row.courses)?.name ?? "",
+      branch: row.branch_name ?? embed(row.branches)?.name ?? "",
+      batch: row.batch_label ?? embed(row.admission_batches)?.label ?? "",
+      semester: row.semester_label ?? embed(row.semesters)?.label ?? "",
     },
   };
 }
