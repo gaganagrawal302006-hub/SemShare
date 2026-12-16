@@ -8,7 +8,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -33,7 +32,6 @@ import {
   validateResourceFile,
   type DbResourceStatus,
 } from "@/lib/resources-service";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/upload")({
   head: () => ({
@@ -142,9 +140,10 @@ function UploadForm() {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<{ id: string; status: DbResourceStatus | "" } | null>(null);
-  // Sensible default: a resource is never published unless the contributor
-  // explicitly turns this on.
-  const [publishNow, setPublishNow] = useState(false);
+  // Which button started the in-flight upload, only so the right button can show
+  // its spinner. The publish decision itself comes from the submit event, never
+  // from this state.
+  const [pendingVisibility, setPendingVisibility] = useState<"draft" | "publish" | null>(null);
 
   const isLink = type === LINK_TYPE;
   const uploading = createMutation.isPending;
@@ -233,6 +232,13 @@ function UploadForm() {
     setError("");
     setCreated(null);
 
+    // Read the chosen visibility from the submit event's submitter rather than
+    // from React state, which would still hold its previous value when this
+    // handler runs. Enter-to-submit falls back to the first button (draft).
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const shouldPublish = submitter?.value === "publish";
+    setPendingVisibility(shouldPublish ? "publish" : "draft");
+
     if (!user) {
       setError("Sign in again before uploading.");
       return;
@@ -265,7 +271,7 @@ function UploadForm() {
           title: trimmedTitle,
           description: description.trim(),
           resourceType: DB_RESOURCE_TYPES[type],
-          publish: publishNow,
+          publish: shouldPublish,
           universityId: resolvedAcademic.universityId,
           collegeId: resolvedAcademic.collegeId,
           courseId: resolvedAcademic.courseId,
@@ -288,7 +294,6 @@ function UploadForm() {
         onProgress: setProgress,
       });
       setCreated({ id: result.id, status: result.status });
-      setPublishNow(false);
       setTitle("");
       setDescription("");
       setFile(null);
@@ -301,6 +306,7 @@ function UploadForm() {
       );
     } finally {
       setProgress(null);
+      setPendingVisibility(null);
     }
   };
 
@@ -535,72 +541,41 @@ function UploadForm() {
             </p>
           </div>
 
-          <RadioGroup
-            value={publishNow ? "publish" : "draft"}
-            onValueChange={(value) => {
-              setPublishNow(value === "publish");
-              setError("");
-            }}
-            disabled={uploading}
-            className="gap-3"
-          >
-            <label
-              htmlFor="visibility-draft"
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                !publishNow
-                  ? "border-primary/60 bg-primary/5"
-                  : "border-border hover:border-primary/30",
-                uploading && "cursor-not-allowed opacity-60",
-              )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="submit"
+              name="visibility"
+              value="draft"
+              variant="outline"
+              disabled={uploading}
             >
-              <RadioGroupItem id="visibility-draft" value="draft" className="mt-0.5" />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium text-foreground">Save as draft</span>
-                <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Upload the resource privately. Only you can see it, and it will not appear in the
-                  public Browse library.
-                </span>
-              </span>
-            </label>
-
-            <label
-              htmlFor="visibility-publish"
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                publishNow
-                  ? "border-primary/60 bg-primary/5"
-                  : "border-border hover:border-primary/30",
-                uploading && "cursor-not-allowed opacity-60",
+              {uploading && pendingVisibility === "draft" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileUp className="size-4" />
               )}
+              Save as draft
+            </Button>
+            <Button
+              type="submit"
+              name="visibility"
+              value="publish"
+              variant="destructive"
+              disabled={uploading}
             >
-              <RadioGroupItem id="visibility-publish" value="publish" className="mt-0.5" />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium text-foreground">
-                  Publish immediately
-                </span>
-                <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Make the resource visible in the library as soon as it finishes uploading. You can
-                  unpublish it at any time.
-                </span>
-              </span>
-            </label>
-          </RadioGroup>
+              {uploading && pendingVisibility === "publish" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Upload className="size-4" />
+              )}
+              Publish immediately
+            </Button>
+            <Button asChild variant="ghost">
+              <Link to="/dashboard">Go to dashboard</Link>
+            </Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
-          <Button type="submit" disabled={uploading}>
-            {uploading ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Upload className="size-4" />
-            )}
-            {uploading ? "Uploading…" : publishNow ? "Publish resource" : "Save as draft"}
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/dashboard">Go to dashboard</Link>
-          </Button>
-        </div>
       </form>
 
       <aside className="space-y-6">
