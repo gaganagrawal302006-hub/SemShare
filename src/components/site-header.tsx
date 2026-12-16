@@ -42,15 +42,14 @@ const SECTION_LINKS = [
   { label: "Recognition", hash: "recognition" },
 ] as const;
 
-const NAV_LINK_CLASS =
-  "cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground";
+const NAV_LINK_CLASS = "site-nav-link cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors";
 
-const NAV_LINK_ACTIVE_CLASS = "bg-accent text-accent-foreground";
+const NAV_LINK_ACTIVE_CLASS = "site-nav-link--active";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="site-header sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-[76px] w-full max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <SiteBrand />
 
         <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Main">
