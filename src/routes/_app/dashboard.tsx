@@ -33,7 +33,7 @@ import {
   useUpdateResourceStatus,
 } from "@/lib/resource-queries";
 import { DEFAULT_BROWSE_SEARCH } from "@/lib/resource-query";
-import { loadContributorLeaderboards, type ContributorLeaderboards } from "@/lib/leaderboard-service";
+import { useContributorLeaderboards } from "@/lib/leaderboard-service";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -116,24 +116,7 @@ function DashboardPage() {
 
 
 function ContributorRecognition() {
-  const [rankings, setRankings] = useState<ContributorLeaderboards | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    void loadContributorLeaderboards()
-      .then((result) => {
-        if (active) setRankings(result);
-      })
-      .catch((loadError) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load rankings.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
+  const { rankings, error, loading } = useContributorLeaderboards();
 
   return (
     <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
@@ -178,9 +161,6 @@ function ContributorRecognition() {
           </div>
         </div>
       ) : null}
-      <Button asChild variant="outline" size="sm" className="mt-4">
-        <Link to="/leaderboard">Open full leaderboards</Link>
-      </Button>
     </section>
   );
 }
