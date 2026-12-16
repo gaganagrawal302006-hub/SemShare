@@ -44,7 +44,7 @@ export function AuthPage({ heading, intro, formTitle, formDescription, children 
           <BrandPanel heading={heading} intro={intro} />
 
           <div className="w-full">
-            <div className="mx-auto w-full max-w-md auth-form-card rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+            <div className="mx-auto w-full max-w-md auth-form-card auth-form-card rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
               <h2 className="font-display text-2xl text-foreground">{formTitle}</h2>
               {formDescription ? (
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
