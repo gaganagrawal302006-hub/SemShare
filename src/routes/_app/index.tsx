@@ -239,16 +239,6 @@ function HomePage() {
                 Set up profile <ArrowRight className="size-4" />
               </Link>
             </div>
-            <p className="sr-only">
-              Set your path once in{" "}
-              <Link
-                to="/profile"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                your profile
-              </Link>{" "}
-              and it pre-fills every upload.
-            </p>
           </aside>
         </div>
       </section>
