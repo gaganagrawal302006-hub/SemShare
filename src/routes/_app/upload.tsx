@@ -349,6 +349,69 @@ function UploadForm() {
           </Alert>
         ) : null}
 
+        <div className="space-y-3 rounded-xl border-2 border-primary/25 bg-primary/5 p-4 shadow-sm sm:p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Choose visibility before you upload</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Publishing makes the resource visible to every student in the library and in Browse. A
+              draft stays private to you until you publish it from your dashboard.
+            </p>
+          </div>
+
+          <RadioGroup
+            value={publishNow ? "publish" : "draft"}
+            onValueChange={(value) => {
+              setPublishNow(value === "publish");
+              setError("");
+            }}
+            disabled={uploading}
+            className="gap-3"
+          >
+            <label
+              htmlFor="visibility-draft"
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                !publishNow
+                  ? "border-primary/60 bg-primary/5"
+                  : "border-border hover:border-primary/30",
+                uploading && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <RadioGroupItem id="visibility-draft" value="draft" className="mt-0.5" />
+              <span className="space-y-0.5">
+                <span className="block text-sm font-medium text-foreground">Save as draft</span>
+                <span className="block text-xs leading-relaxed text-muted-foreground">
+                  Upload the resource privately. Only you can see it, and it will not appear in the
+                  public Browse library.
+                </span>
+              </span>
+            </label>
+
+            <label
+              htmlFor="visibility-publish"
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                publishNow
+                  ? "border-primary/60 bg-primary/5"
+                  : "border-border hover:border-primary/30",
+                uploading && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <RadioGroupItem id="visibility-publish" value="publish" className="mt-0.5" />
+              <span className="space-y-0.5">
+                <span className="block text-sm font-medium text-foreground">
+                  Publish immediately
+                </span>
+                <span className="block text-xs leading-relaxed text-muted-foreground">
+                  Make the resource visible in the library as soon as it finishes uploading. You can
+                  unpublish it at any time.
+                </span>
+              </span>
+            </label>
+          </RadioGroup>
+        </div>
+
+
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="upload-title">Title</Label>
@@ -515,68 +578,6 @@ function UploadForm() {
               </p>
             </div>
           </div>
-        </div>
-
-        <div className="space-y-3 border-t border-border pt-5">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Save as draft or publish now?</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Publishing makes the resource visible to every student in the library and in Browse. A
-              draft stays private to you until you publish it from your dashboard.
-            </p>
-          </div>
-
-          <RadioGroup
-            value={publishNow ? "publish" : "draft"}
-            onValueChange={(value) => {
-              setPublishNow(value === "publish");
-              setError("");
-            }}
-            disabled={uploading}
-            className="gap-3"
-          >
-            <label
-              htmlFor="visibility-draft"
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                !publishNow
-                  ? "border-primary/60 bg-primary/5"
-                  : "border-border hover:border-primary/30",
-                uploading && "cursor-not-allowed opacity-60",
-              )}
-            >
-              <RadioGroupItem id="visibility-draft" value="draft" className="mt-0.5" />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium text-foreground">Save as draft</span>
-                <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Upload the resource privately. Only you can see it, and it will not appear in the
-                  public Browse library.
-                </span>
-              </span>
-            </label>
-
-            <label
-              htmlFor="visibility-publish"
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                publishNow
-                  ? "border-primary/60 bg-primary/5"
-                  : "border-border hover:border-primary/30",
-                uploading && "cursor-not-allowed opacity-60",
-              )}
-            >
-              <RadioGroupItem id="visibility-publish" value="publish" className="mt-0.5" />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium text-foreground">
-                  Publish immediately
-                </span>
-                <span className="block text-xs leading-relaxed text-muted-foreground">
-                  Make the resource visible in the library as soon as it finishes uploading. You can
-                  unpublish it at any time.
-                </span>
-              </span>
-            </label>
-          </RadioGroup>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
