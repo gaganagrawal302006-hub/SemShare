@@ -161,6 +161,7 @@ export interface FileRouteTypes {
   to:
     | '/browse'
     | '/dashboard'
+    | '/leaderboard'
     | '/forgot-password'
     | '/login'
     | '/profile'

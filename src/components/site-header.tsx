@@ -1,5 +1,12 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { Building2, ChevronDown, LayoutDashboard, LogOut, Menu, Settings, Trophy, UserRound } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  UserRound,
+} from "lucide-react";
 
 import { HeaderAvatarButton } from "@/components/avatar-upload";
 import { SiteBrand } from "@/components/site-brand";
