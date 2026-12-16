@@ -41,12 +41,15 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
 
   if (!client) {
+    const isCollegeVerificationCallback =
+      new URLSearchParams(window.location.search).has("collegeVerification");
     client = createClient(SUPABASE_URL as string, SUPABASE_PUBLIC_KEY as string, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        // Needed so the password-recovery link (tokens in the URL) is picked up.
-        detectSessionInUrl: true,
+        // The college-mail callback uses a separate temporary client so it
+        // cannot replace the student's primary SemShare session.
+        detectSessionInUrl: !isCollegeVerificationCallback,
       },
     });
   }
