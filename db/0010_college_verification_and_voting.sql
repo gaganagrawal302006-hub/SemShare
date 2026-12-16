@@ -1,16 +1,13 @@
 -- SemShare — college email verification and fair helpful voting.
 --
--- College email ownership is verified through a short-lived Supabase Auth
--- confirmation identity. The temporary Auth user is deleted after confirmation.
--- A student's primary SemShare email/session is not changed.
+-- Email is verified through a separate temporary Supabase Auth identity so
+-- the student remains signed in to their normal SemShare account.
+-- The temporary identity is deleted after a successful callback.
 --
--- Every signed-in student may vote on a published resource. All valid votes
--- count globally. College reward credit requires BOTH the contributor and voter
--- to have a current, verified college identity at the same university/college.
---
--- Official domains are only those with an institution/government-published
--- email contact. This proves mailbox control, not independently active enrolment;
--- colleges that do not issue such addresses must use a later manual-review path.
+-- Overall helpful votes include every signed-in student. College reward credit
+-- requires a current verified identity for the same college for BOTH voter and
+-- contributor. College participation is measured within the branch/semester
+-- cohort when those values are available.
 
 alter table public.profiles
   add column if not exists college_verification_status text not null default 'unverified',
@@ -21,9 +18,7 @@ alter table public.profiles
       nullif(
         regexp_replace(
           lower(coalesce(university_name, '') || '|' || coalesce(college_name, '')),
-          '[^a-z0-9]+',
-          '',
-          'g'
+          '[^a-z0-9]+', '', 'g'
         ),
         ''
       )
@@ -46,6 +41,9 @@ create index if not exists profiles_college_identity_key_idx
   on public.profiles (college_identity_key)
   where college_identity_key is not null;
 
+-- Only institution-owned domains published by the institution or a government
+-- directory are listed. This confirms control of an institution-domain mailbox;
+-- it does not claim that the college has independently checked current enrolment.
 create table if not exists public.college_email_domains (
   id uuid primary key default gen_random_uuid(),
   university_name text not null,
@@ -64,12 +62,9 @@ alter table public.college_email_domains enable row level security;
 drop policy if exists "Signed-in users can view active college email domains" on public.college_email_domains;
 create policy "Signed-in users can view active college email domains"
   on public.college_email_domains for select to authenticated using (active);
-
 grant select on public.college_email_domains to authenticated;
 revoke insert, update, delete on public.college_email_domains from anon, authenticated;
 
--- Proven official institutional email domains. These are the institutions'
--- published contact domains, not claims that every student is issued a mailbox.
 insert into public.college_email_domains (university_name, college_name, domain, source_url)
 values
   (
@@ -77,12 +72,6 @@ values
     'AKS University Main Campus, Satna',
     'aksuniversity.ac.in',
     'https://satna.nic.in/en/public-utility/aks-university/'
-  ),
-  (
-    'Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV), Bhopal',
-    'Aditya College of Technology & Science (ACTS), Satna',
-    'actssatna.in',
-    'https://actssatna.in/'
   ),
   (
     'Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV), Bhopal',
@@ -98,18 +87,6 @@ values
   ),
   (
     'Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV), Bhopal',
-    'Jawaharlal Nehru College of Technology, Rewa',
-    'jnctrewa.com',
-    'https://rewa.nic.in/en/public-utility/jawaharlal-nehru-college-of-technology/'
-  ),
-  (
-    'Awadhesh Pratap Singh University (APSU), Rewa',
-    'Jawaharlal Nehru College of Technology, Rewa',
-    'jnctrewa.com',
-    'https://rewa.nic.in/en/public-utility/jawaharlal-nehru-college-of-technology/'
-  ),
-  (
-    'Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV), Bhopal',
     'Samrat Ashok Technological Institute (SATI), Vidisha',
     'satiengg.org',
     'https://vidisha.nic.in/en/public-utility/sati/'
@@ -118,10 +95,12 @@ on conflict (university_name, college_name, domain) do update
   set source_url = excluded.source_url,
       active = true;
 
+-- Never store the raw college email in a client-readable table. A SHA-256
+-- digest is sufficient to enforce one active college identity per mailbox.
 create table if not exists public.college_email_verifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  college_email text not null,
+  college_email_hash text not null,
   temporary_auth_user_id uuid,
   status text not null default 'pending',
   requested_at timestamptz not null default now(),
@@ -134,7 +113,7 @@ create table if not exists public.college_email_verifications (
 create index if not exists college_email_verifications_user_created_idx
   on public.college_email_verifications (user_id, requested_at desc);
 create unique index if not exists college_email_verifications_active_email_idx
-  on public.college_email_verifications (lower(college_email))
+  on public.college_email_verifications (college_email_hash)
   where status in ('pending', 'verified');
 create unique index if not exists college_email_verifications_active_user_idx
   on public.college_email_verifications (user_id)
@@ -145,12 +124,11 @@ drop policy if exists "Students can view their own college email verification" o
 create policy "Students can view their own college email verification"
   on public.college_email_verifications for select to authenticated
   using ((select auth.uid()) = user_id);
-
 grant select on public.college_email_verifications to authenticated;
 revoke insert, update, delete on public.college_email_verifications from anon, authenticated;
 
--- A student can see their own ballot only. Nobody can enumerate who voted for
--- whom through the base table; public counts are supplied through safe views.
+-- One vote per signed-in user per published resource. Voter identities never
+-- appear in public aggregate views.
 create table if not exists public.resource_votes (
   user_id uuid not null references public.profiles(id) on delete cascade,
   resource_id uuid not null references public.resources(id) on delete cascade,
@@ -162,6 +140,7 @@ create index if not exists resource_votes_resource_idx
   on public.resource_votes (resource_id, created_at desc);
 
 alter table public.resource_votes enable row level security;
+
 drop policy if exists "Students can view their own resource votes" on public.resource_votes;
 create policy "Students can view their own resource votes"
   on public.resource_votes for select to authenticated
@@ -189,16 +168,15 @@ create policy "Students can remove their own resource vote"
 grant select, insert, delete on public.resource_votes to authenticated;
 revoke update, truncate, references, trigger on public.resource_votes from anon, authenticated;
 
--- Counts only, never voter identities. The views run with the view owner's
--- privileges because the underlying ballot table is intentionally private.
+-- Aggregates intentionally expose counts only; the base vote table remains
+-- private to each voter through RLS. Access is restricted to signed-in members.
 create or replace view public.resource_vote_stats
 with (security_invoker = false) as
 select
   r.id as resource_id,
   count(rv.user_id)::integer as total_helpful_votes,
   count(rv.user_id) filter (
-    where
-      contributor.college_verification_status = 'verified'
+    where contributor.college_verification_status = 'verified'
       and contributor.college_email_verified_expires_at > now()
       and voter.college_verification_status = 'verified'
       and voter.college_email_verified_expires_at > now()
@@ -214,8 +192,6 @@ group by r.id;
 revoke all on public.resource_vote_stats from anon;
 grant select on public.resource_vote_stats to authenticated;
 
--- Overall recognition uses every helpful vote, even when the voter or
--- contributor has not completed college verification.
 create or replace view public.overall_contributor_leaderboard
 with (security_invoker = false) as
 select
@@ -224,9 +200,7 @@ select
   count(rv.resource_id)::integer as helpful_votes,
   count(distinct r.id)::integer as published_resources
 from public.profiles p
-join public.resources r
-  on r.owner_id = p.id
- and r.status = 'published'
+join public.resources r on r.owner_id = p.id and r.status = 'published'
 join public.resource_votes rv on rv.resource_id = r.id
 group by p.id, p.display_name
 having count(rv.resource_id) > 0;
@@ -234,41 +208,47 @@ having count(rv.resource_id) > 0;
 revoke all on public.overall_contributor_leaderboard from anon;
 grant select on public.overall_contributor_leaderboard to authenticated;
 
--- College recognition requires a verified contributor and verified voters
--- from that same college. Every voter counts once per contributor, even if they
--- marked multiple resources from that contributor as helpful.
+-- College leaderboard: only verified students in the same college and (when
+-- present) branch/semester cohort contribute. Each voter counts once per
+-- contributor, even when they marked multiple resources from that contributor.
 create or replace view public.college_contributor_leaderboard
 with (security_invoker = false) as
-with verified_colleges as (
+with verified_students as (
   select
     p.id,
     p.display_name,
     p.university_name,
     p.college_name,
-    p.college_identity_key
+    p.college_identity_key,
+    lower(coalesce(nullif(trim(p.branch_name), ''), 'all branches')) as branch_cohort,
+    lower(coalesce(nullif(trim(p.semester_label), ''), 'all semesters')) as semester_cohort
   from public.profiles p
   where p.college_verification_status = 'verified'
     and p.college_email_verified_expires_at > now()
     and p.college_identity_key is not null
 ),
-college_population as (
-  select college_identity_key, count(*)::integer as eligible_students
-  from verified_colleges
-  group by college_identity_key
+population as (
+  select
+    college_identity_key,
+    branch_cohort,
+    semester_cohort,
+    count(*)::integer as eligible_students
+  from verified_students
+  group by college_identity_key, branch_cohort, semester_cohort
 ),
 contributor_votes as (
   select
     owner.id as contributor_id,
     count(distinct voter.id)::integer as verified_voters,
     count(distinct r.id)::integer as published_resources
-  from verified_colleges owner
-  join public.resources r
-    on r.owner_id = owner.id
-   and r.status = 'published'
+  from verified_students owner
+  join public.resources r on r.owner_id = owner.id and r.status = 'published'
   join public.resource_votes rv on rv.resource_id = r.id
-  join verified_colleges voter
+  join verified_students voter
     on voter.id = rv.user_id
    and voter.college_identity_key = owner.college_identity_key
+   and voter.branch_cohort = owner.branch_cohort
+   and voter.semester_cohort = owner.semester_cohort
   group by owner.id
 )
 select
@@ -276,27 +256,32 @@ select
   owner.display_name,
   owner.university_name,
   owner.college_name,
+  owner.branch_cohort,
+  owner.semester_cohort,
   coalesce(cv.verified_voters, 0)::integer as verified_voters,
-  cp.eligible_students,
+  pop.eligible_students,
   round(
-    (coalesce(cv.verified_voters, 0)::numeric / nullif(cp.eligible_students, 0)) * 100,
+    coalesce(cv.verified_voters, 0)::numeric / nullif(pop.eligible_students, 0) * 100,
     2
   ) as participation_rate,
-  greatest(3, ceil(cp.eligible_students * 0.02)::integer) as required_voters,
+  greatest(3, ceil(pop.eligible_students * 0.02)::integer) as required_voters,
   (
-    cp.eligible_students >= 5
-    and coalesce(cv.verified_voters, 0) >= greatest(3, ceil(cp.eligible_students * 0.02)::integer)
+    pop.eligible_students >= 5
+    and coalesce(cv.verified_voters, 0) >= greatest(3, ceil(pop.eligible_students * 0.02)::integer)
   ) as reward_eligible,
   coalesce(cv.published_resources, 0)::integer as published_resources
-from verified_colleges owner
-join college_population cp on cp.college_identity_key = owner.college_identity_key
+from verified_students owner
+join population pop
+  on pop.college_identity_key = owner.college_identity_key
+ and pop.branch_cohort = owner.branch_cohort
+ and pop.semester_cohort = owner.semester_cohort
 left join contributor_votes cv on cv.contributor_id = owner.id;
 
 revoke all on public.college_contributor_leaderboard from anon;
 grant select on public.college_contributor_leaderboard to authenticated;
 
--- Prevent a user from editing verification fields. Any change to the chosen
--- university/college invalidates their previous college verification.
+-- Verification status cannot be modified through the public client. Any change
+-- to university or college clears the old verified identity automatically.
 create or replace function public.protect_profile_verification()
 returns trigger
 language plpgsql
@@ -317,8 +302,7 @@ begin
     new.verification_status := old.verification_status;
     new.verified_at := old.verified_at;
 
-    if
-      coalesce(new.university_name, '') is distinct from coalesce(old.university_name, '')
+    if coalesce(new.university_name, '') is distinct from coalesce(old.university_name, '')
       or coalesce(new.college_name, '') is distinct from coalesce(old.college_name, '')
       or new.university_id is distinct from old.university_id
       or new.college_id is distinct from old.college_id
