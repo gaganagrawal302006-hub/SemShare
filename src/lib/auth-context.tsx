@@ -243,19 +243,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    let authEventReceived = false;
 
-    void client.auth.getSession().then(({ data }) => {
-      if (!active) {
-        return;
-      }
-      setSession(data.session);
-      setStatus("ready");
-    });
-
+    // Subscribe before restoring the persisted session so a newer sign-in or
+    // sign-out event cannot be overwritten by a slower initial lookup.
     const { data: listener } = client.auth.onAuthStateChange((_event, nextSession) => {
+      authEventReceived = true;
       setSession(nextSession);
       setStatus("ready");
     });
+
+    void client.auth.getSession()
+      .then(({ data, error }) => {
+        if (!active || authEventReceived) {
+          return;
+        }
+        if (error) {
+          console.warn("[SemShare] Could not restore the saved session.", error);
+        }
+        setSession(data.session);
+        setStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (!active || authEventReceived) {
+          return;
+        }
+        console.warn("[SemShare] Session restoration failed.", error);
+        setSession(null);
+        setStatus("ready");
+      });
 
     return () => {
       active = false;
@@ -290,27 +306,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const mapped = mapProfile(data as unknown as ProfileRow);
-    if (mapped.avatarUrl) {
-      let avatarPath = mapped.avatarUrl;
-      if (avatarPath.startsWith("http")) {
-        const publicMarker = "/object/public/avatars/";
-        const signedMarker = "/object/sign/avatars/";
-        const marker = avatarPath.includes(publicMarker) ? publicMarker : signedMarker;
-        const markerIndex = avatarPath.indexOf(marker);
-        avatarPath = markerIndex >= 0
-          ? decodeURIComponent(avatarPath.slice(markerIndex + marker.length).split("?")[0])
-          : "";
-      }
-      if (avatarPath) {
-        const { data: signedAvatar } = await client.storage
-          .from("avatars")
-          .createSignedUrl(avatarPath, 60 * 60);
-        mapped.avatarUrl = signedAvatar?.signedUrl ?? null;
-      } else {
-        mapped.avatarUrl = null;
-      }
-    }
+    const storedAvatar = mapped.avatarUrl;
+    // Render the profile as soon as its database row arrives. Avatar signing is
+    // cosmetic and should not hold up dashboard/profile navigation.
     setProfile(mapped);
+
+    if (storedAvatar) {
+      void (async () => {
+        try {
+          let avatarPath = storedAvatar;
+          if (avatarPath.startsWith("http")) {
+            const publicMarker = "/object/public/avatars/";
+            const signedMarker = "/object/sign/avatars/";
+            const marker = avatarPath.includes(publicMarker) ? publicMarker : signedMarker;
+            const markerIndex = avatarPath.indexOf(marker);
+            avatarPath = markerIndex >= 0
+              ? decodeURIComponent(avatarPath.slice(markerIndex + marker.length).split("?")[0])
+              : "";
+          }
+
+          const signedUrl = avatarPath
+            ? (await client.storage.from("avatars").createSignedUrl(avatarPath, 60 * 60)).data?.signedUrl ?? null
+            : null;
+
+          setProfile((current) =>
+            current?.id === id && current.avatarUrl === storedAvatar
+              ? { ...current, avatarUrl: signedUrl }
+              : current,
+          );
+        } catch (avatarError) {
+          console.warn("[SemShare] Could not prepare the profile avatar.", avatarError);
+        }
+      })();
+    }
   }, []);
 
   useEffect(() => {
