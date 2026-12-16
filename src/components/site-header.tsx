@@ -49,7 +49,7 @@ const NAV_LINK_ACTIVE_CLASS = "bg-accent text-accent-foreground";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header className="site-header sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <SiteBrand />
 
