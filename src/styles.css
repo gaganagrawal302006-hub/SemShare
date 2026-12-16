@@ -782,3 +782,59 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Carry the landing-page treatment into the shared shell only while this route is active. */
+body:has(.home-v2) header.sticky {
+  border-color: #e6e9f2;
+  background: rgba(248, 249, 252, 0.88);
+  box-shadow: 0 4px 22px rgba(24, 34, 61, 0.035);
+  backdrop-filter: blur(18px);
+}
+
+body:has(.home-v2) header.sticky nav a {
+  color: #5c6679;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+body:has(.home-v2) header.sticky nav a:hover,
+body:has(.home-v2) header.sticky nav a.bg-accent {
+  background: #eceeff;
+  color: #34366f;
+}
+
+body:has(.home-v2) header.sticky a[href="/signup"] {
+  border: 0;
+  background: linear-gradient(110deg, #6557e8 0%, #4966dc 58%, #348f9c 100%);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(72, 81, 190, 0.16);
+}
+
+body:has(.home-v2) footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(103, 87, 232, 0.16), transparent 35%),
+    linear-gradient(125deg, #111a2b 0%, #18223a 100%);
+}
+
+body:has(.home-v2) footer a:hover {
+  color: #a9efd2;
+}
+
+.home-v2 a:focus-visible,
+.home-v2 button:focus-visible {
+  outline: 3px solid #8e86f4;
+  outline-offset: 3px;
+}
+
+.home-v2__welcome-card a[href="/login"] {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  body:has(.home-v2) header.sticky > div {
+    height: 3.75rem;
+  }
+}
