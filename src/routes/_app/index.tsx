@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { ResourceCard } from "@/components/resource-card";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchableInput } from "@/components/searchable-input";
 import { useAuth } from "@/lib/auth-context";
 import { RESOURCE_TYPES, type ResourceType } from "@/lib/resource-data";
 import { DEFAULT_BROWSE_SEARCH, sortResources } from "@/lib/resource-query";
@@ -125,6 +125,16 @@ function HomePage() {
     () => sortResources(publishedResources, "latest").slice(0, 3),
     [publishedResources],
   );
+  const searchSuggestions = useMemo(() => {
+    const values = new Set<string>();
+    for (const resource of publishedResources) {
+      for (const value of [resource.title, resource.subject, resource.unit, ...resource.tags]) {
+        const trimmed = value?.trim();
+        if (trimmed) values.add(trimmed);
+      }
+    }
+    return [...values].sort((a, b) => a.localeCompare(b)).slice(0, 100);
+  }, [publishedResources]);
 
   const goToBrowse = (search: typeof DEFAULT_BROWSE_SEARCH) => {
     navigate({ to: "/browse", search });
@@ -164,12 +174,14 @@ function HomePage() {
                 <label htmlFor="resource-search" className="sr-only">
                   Search resources by title, description, subject, unit or tag
                 </label>
-                <Input
+                <SearchableInput
                   id="resource-search"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  options={searchSuggestions}
+                  onValueChange={setQuery}
                   placeholder="Search titles, subjects, keywords or tags"
                   className="h-11 pl-9"
+                  autoComplete="off"
                 />
               </div>
               <Button type="submit" size="lg" className="home-v2__search-button h-11">

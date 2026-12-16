@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Input } from "@/components/ui/input";
+import { SearchableInput } from "@/components/searchable-input";
 
 /**
  * Editable academic profile fields with dependent suggestions.
@@ -282,27 +282,22 @@ export function AcademicPathSelects({
 
         return (
           <Field key={field.key} label={label}>
-            <Input
+            <SearchableInput
               id={`profile-${field.key}`}
-              list={listId}
               value={safeValue[field.key]}
+              options={suggestions}
               maxLength={maxLength}
               placeholder={field.placeholder}
               autoComplete="off"
               disabled={disabled || dependsOn}
-              onChange={(event) => {
-                const next = { ...safeValue, [field.key]: event.target.value };
+              onValueChange={(nextValue) => {
+                const next = { ...safeValue, [field.key]: nextValue };
                 for (const dependent of NEXT_FIELDS[field.key]) {
                   next[dependent] = "";
                 }
                 onChange(next);
               }}
             />
-            <datalist id={listId}>
-              {suggestions.map((option) => (
-                <option key={option} value={option} />
-              ))}
-            </datalist>
           </Field>
         );
       })}

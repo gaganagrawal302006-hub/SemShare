@@ -20,6 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth, type AppProfile } from "@/lib/auth-context";
 import {
   formatFileSize,
@@ -337,6 +338,8 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
   const statusMutation = useUpdateResourceStatus();
   const deleteMutation = useDeleteResource();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [statusToConfirm, setStatusToConfirm] = useState<ResourceStatus | null>(null);
+  const [statusSuccess, setStatusSuccess] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -345,12 +348,14 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
     setNotice("");
     try {
       await statusMutation.mutateAsync({ id: resource.id, status });
-      setNotice(
+      setNotice("");
+      setStatusSuccess(
         status === "Published"
           ? "Published successfully — your resource is now visible in the library."
-          : "Resource unpublished — it no longer appears in Browse.",
+          : "Unpublished successfully — your resource is no longer visible in Browse.",
       );
     } catch (statusError) {
+      setStatusToConfirm(null);
       setError(statusError instanceof Error ? statusError.message : "The status could not change.");
     }
   };
@@ -442,7 +447,7 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
             size="sm"
             variant="outline"
             disabled={statusMutation.isPending}
-            onClick={() => void changeStatus("Unpublished")}
+            onClick={() => setStatusToConfirm("Unpublished")}
           >
             Unpublish
           </Button>
@@ -450,7 +455,7 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
           <Button
             size="sm"
             disabled={statusMutation.isPending}
-            onClick={() => void changeStatus("Published")}
+            onClick={() => setStatusToConfirm("Published")}
           >
             {statusMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
             Publish
@@ -483,6 +488,37 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
           </Button>
         )}
       </div>
+
+      <Dialog open={statusToConfirm !== null} onOpenChange={(open) => { if (!open && !statusMutation.isPending) setStatusToConfirm(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{statusToConfirm === "Published" ? "Publish this resource?" : "Unpublish this resource?"}</DialogTitle>
+            <DialogDescription>
+              {statusToConfirm === "Published"
+                ? "Other students will be able to find and open this resource in Browse."
+                : "Other students will no longer see this resource in Browse. You can publish it again later."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={statusMutation.isPending} onClick={() => setStatusToConfirm(null)}>Cancel</Button>
+            <Button type="button" disabled={statusMutation.isPending} onClick={() => { if (statusToConfirm) void changeStatus(statusToConfirm); }}>
+              {statusMutation.isPending ? "Updating…" : statusToConfirm === "Published" ? "Confirm publish" : "Confirm unpublish"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(statusSuccess)} onOpenChange={(open) => { if (!open) setStatusSuccess(""); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{statusToConfirm === "Unpublished" ? "Resource unpublished" : "Resource published successfully"}</DialogTitle>
+            <DialogDescription>{statusSuccess}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" onClick={() => { setStatusSuccess(""); setStatusToConfirm(null); }}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

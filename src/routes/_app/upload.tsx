@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BookOpen, CheckCircle2, FileUp, Info, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, BookOpen, FileUp, Info, Loader2, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
+import { SearchableInput } from "@/components/searchable-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -324,22 +326,24 @@ function UploadForm() {
           </Alert>
         ) : null}
 
-        {created ? (
-          <Alert>
-            <CheckCircle2 className="size-4" aria-hidden="true" />
-            <AlertTitle>{uploadResultFeedback(created.status).title}</AlertTitle>
-            <AlertDescription>
-              {uploadResultFeedback(created.status).body}{" "}
-              <Link
-                to="/resource/$id"
-                params={{ id: created.id }}
-                className="font-medium underline underline-offset-4"
-              >
-                Open the resource
-              </Link>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        <Dialog open={Boolean(created)} onOpenChange={(open) => { if (!open) setCreated(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{created ? uploadResultFeedback(created.status).title : "Upload complete"}</DialogTitle>
+              <DialogDescription>
+                {created ? uploadResultFeedback(created.status).body : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setCreated(null)}>Close</Button>
+              {created ? (
+                <Button asChild>
+                  <Link to="/resource/$id" params={{ id: created.id }}>Open resource</Link>
+                </Button>
+              ) : null}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {profileIncomplete ? (
           <Alert>
@@ -483,12 +487,12 @@ function UploadForm() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="upload-subject-name">Subject name</Label>
-              <Input
+              <SearchableInput
                 id="upload-subject-name"
-                list="upload-subject-suggestions"
                 value={subjectName}
-                onChange={(event) => {
-                  setSubjectName(event.target.value);
+                options={subjects.map((option) => option.label)}
+                onValueChange={(nextValue) => {
+                  setSubjectName(nextValue);
                   setUnitName("");
                 }}
                 placeholder="Type the subject name"
@@ -497,11 +501,6 @@ function UploadForm() {
                 disabled={uploading}
                 autoComplete="off"
               />
-              <datalist id="upload-subject-suggestions">
-                {subjects.map((option) => (
-                  <option key={option.id} value={option.label} />
-                ))}
-              </datalist>
               <p className="text-xs text-muted-foreground">
                 Type any subject name directly. Suggestions appear when catalogue subjects exist,
                 but choosing a suggestion is optional.
@@ -510,21 +509,16 @@ function UploadForm() {
 
             <div className="space-y-1.5">
               <Label htmlFor="upload-unit-name">Unit / chapter (optional)</Label>
-              <Input
+              <SearchableInput
                 id="upload-unit-name"
-                list="upload-unit-suggestions"
                 value={unitName}
-                onChange={(event) => setUnitName(event.target.value)}
+                options={units.map((option) => option.label)}
+                onValueChange={setUnitName}
                 placeholder="Type a unit or chapter name"
                 maxLength={160}
                 disabled={uploading}
                 autoComplete="off"
               />
-              <datalist id="upload-unit-suggestions">
-                {units.map((option) => (
-                  <option key={option.id} value={option.label} />
-                ))}
-              </datalist>
               <p className="text-xs text-muted-foreground">
                 Optional. You can type a custom unit or chapter, even when it is not listed.
               </p>
@@ -575,7 +569,6 @@ function UploadForm() {
             </Button>
           </div>
         </div>
-
       </form>
 
       <aside className="space-y-6">
