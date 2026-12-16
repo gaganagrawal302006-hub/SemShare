@@ -284,7 +284,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // The project has no generated database types yet, so the row shape is
     // asserted here; it mirrors the columns listed in PROFILE_SELECT.
-    setProfile(data ? mapProfile(data as unknown as ProfileRow) : null);
+    if (!data) {
+      setProfile(null);
+      return;
+    }
+
+    const mapped = mapProfile(data as unknown as ProfileRow);
+    if (mapped.avatarUrl) {
+      let avatarPath = mapped.avatarUrl;
+      if (avatarPath.startsWith("http")) {
+        const publicMarker = "/object/public/avatars/";
+        const signedMarker = "/object/sign/avatars/";
+        const marker = avatarPath.includes(publicMarker) ? publicMarker : signedMarker;
+        const markerIndex = avatarPath.indexOf(marker);
+        avatarPath = markerIndex >= 0
+          ? decodeURIComponent(avatarPath.slice(markerIndex + marker.length).split("?")[0])
+          : "";
+      }
+      if (avatarPath) {
+        const { data: signedAvatar } = await client.storage
+          .from("avatars")
+          .createSignedUrl(avatarPath, 60 * 60);
+        mapped.avatarUrl = signedAvatar?.signedUrl ?? null;
+      } else {
+        mapped.avatarUrl = null;
+      }
+    }
+    setProfile(mapped);
   }, []);
 
   useEffect(() => {
