@@ -161,6 +161,10 @@ function courseKey(value: string): string {
   if (name === "b tech" || name === "btech") return "b.tech";
   if (name === "m tech" || name === "mtech") return "m.tech";
   if (name === "b sc it" || name === "bsc it" || name === "b sc information technology") return "b.sc. it";
+  if (name === "b sc" || name === "bsc") return "b.sc";
+  if (name === "b a" || name === "ba") return "b.a";
+  if (name === "b com" || name === "bcom") return "b.com";
+  if (name === "b ed" || name === "bed") return "b.ed";
   if (name === "bca") return "bca";
   if (name === "mca") return "mca";
   if (name === "mba") return "mba";
@@ -256,7 +260,7 @@ export function AcademicPathSelects({ value, onChange, disabled }: AcademicPathS
               id={`profile-${field.key}`}
               list={listId}
               value={value[field.key]}
-              placeholder={dependsOn ? field.placeholder : field.placeholder}
+              placeholder={field.placeholder}
               autoComplete="off"
               disabled={disabled || dependsOn}
               onChange={(event) => {
