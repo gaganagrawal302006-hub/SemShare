@@ -87,9 +87,13 @@ function CollegeVerificationAdminPage() {
       });
       if (invokeError) throw invokeError;
       if (data?.error) throw new Error(data.error);
-      setNotice(decision === "approved"
-        ? "Student approved. The document was removed from private storage."
-        : "Submission rejected. The document was removed from private storage.");
+      setNotice(data.documentDeleted
+        ? (decision === "approved"
+            ? "Student approved. The private verification document was deleted."
+            : "Submission rejected. The private verification document was deleted.")
+        : (decision === "approved"
+            ? "Student approved, but the document could not be deleted automatically. Please remove it from private storage after this review."
+            : "Submission rejected, but the document could not be deleted automatically. Please remove it from private storage after this review."));
       setReasons((current) => ({ ...current, [item.id]: "" }));
       await loadQueue();
     } catch (err) {
