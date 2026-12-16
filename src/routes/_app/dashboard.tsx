@@ -428,7 +428,7 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
         </p>
       ) : null}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <p className="mt-2 text-xs text-muted-foreground">{resource.status === "Draft" ? "Only you can see this draft. Publish it when the details are ready." : resource.status === "Published" ? "Visible to other students in the library." : "Not visible in Browse. You can publish it again at any time."}</p>\n\n      <div className="mt-3 flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline">
           <Link to="/resource/$id" params={{ id: resource.id }}>
             <Eye className="size-3.5" />
