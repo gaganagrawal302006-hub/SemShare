@@ -50,6 +50,7 @@ export interface AppProfile {
   batchId: string | null;
   semesterId: string | null;
   verificationStatus: VerificationStatus;
+  collegeVerificationStatus: "unverified" | "pending" | "verified" | "expired" | "rejected";
   academic: ProfileAcademicPath;
 }
 
@@ -134,6 +135,7 @@ const PROFILE_SELECT = [
   "batch_label",
   "semester_label",
   "verification_status",
+  "college_verification_status",
   "universities(name)",
   "colleges(name)",
   "courses(name)",
@@ -174,6 +176,7 @@ interface ProfileRow {
   batch_label: string | null;
   semester_label: string | null;
   verification_status: string | null;
+  college_verification_status: string | null;
   universities?: NamedRow | NamedRow[] | null;
   colleges?: NamedRow | NamedRow[] | null;
   courses?: NamedRow | NamedRow[] | null;
@@ -207,6 +210,9 @@ function mapProfile(row: ProfileRow): AppProfile {
     batchId: row.batch_id,
     semesterId: row.semester_id,
     verificationStatus: toVerificationStatus(row.verification_status),
+    collegeVerificationStatus: (["unverified", "pending", "verified", "expired", "rejected"].includes(row.college_verification_status ?? "")
+      ? row.college_verification_status
+      : "unverified") as AppProfile["collegeVerificationStatus"],
     academic: {
       university: row.university_name ?? embed(row.universities)?.name ?? "",
       college: row.college_name ?? embed(row.colleges)?.name ?? "",
