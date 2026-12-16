@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, FileUp, Info, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, FileUp, Info, Loader2, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
@@ -69,6 +69,10 @@ function UploadRoute() {
       title="Upload a resource"
       description="Add study material to SemShare. Files are uploaded to private storage and stay invisible to others until you publish them."
     >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+        <p className="text-xs text-muted-foreground">New here? Learn how drafts and publishing work before sharing.</p>
+        <Button asChild size="sm" variant="ghost"><Link to="/guide"><BookOpen className="size-3.5" /> How to use SemShare</Link></Button>
+      </div>
       <UploadForm />
     </AccountPage>
   );
