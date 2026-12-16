@@ -24,6 +24,7 @@ export interface Resource {
   /** Deterministic display labels derived from the timestamps above. */
   uploadDate: string;
   updatedDate: string;
+  ownerId: string | null;
   owner: string;
   ownerAvatarUrl: string | null;
   isMine: boolean;
