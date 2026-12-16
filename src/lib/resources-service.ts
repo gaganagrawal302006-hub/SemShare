@@ -288,9 +288,31 @@ async function loadOwners(ownerIds: string[]): Promise<Map<string, PublicProfile
     if (error) {
       return owners;
     }
-    for (const row of (data as unknown as PublicProfileRow[] | null) ?? []) {
-      owners.set(row.id, row);
-    }
+    const profileRows = (data as unknown as PublicProfileRow[] | null) ?? [];
+    await Promise.all(profileRows.map(async (row) => {
+      let avatarUrl = row.avatar_url;
+      if (avatarUrl) {
+        let avatarPath = avatarUrl;
+        if (avatarPath.startsWith("http")) {
+          const publicMarker = "/object/public/avatars/";
+          const signedMarker = "/object/sign/avatars/";
+          const marker = avatarPath.includes(publicMarker) ? publicMarker : signedMarker;
+          const markerIndex = avatarPath.indexOf(marker);
+          avatarPath = markerIndex >= 0
+            ? decodeURIComponent(avatarPath.slice(markerIndex + marker.length).split("?")[0])
+            : "";
+        }
+        if (avatarPath) {
+          const { data: signedAvatar } = await client.storage
+            .from("avatars")
+            .createSignedUrl(avatarPath, 60 * 60);
+          avatarUrl = signedAvatar?.signedUrl ?? null;
+        } else {
+          avatarUrl = null;
+        }
+      }
+      owners.set(row.id, { ...row, avatar_url: avatarUrl });
+    }));
   } catch {
     // Contributor names are cosmetic; the resources themselves already loaded.
   }
