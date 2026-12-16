@@ -153,8 +153,8 @@ function BrowsePage() {
   }
 
   return (
-    <section className="border-b border-border">
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+    <section className="browse-page border-b border-border">
+      <div className="browse-page__inner mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
         <p className="text-xs font-semibold uppercase tracking-wide text-primary">Browse</p>
         <h1 className="font-display mt-1 text-3xl text-foreground sm:text-4xl">
           Browse the resource library
@@ -200,7 +200,7 @@ function BrowsePage() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+        <div className="browse-filter-panel mt-6 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-foreground">Filters</h2>
