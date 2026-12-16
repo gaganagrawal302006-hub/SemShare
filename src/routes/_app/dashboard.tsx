@@ -338,11 +338,18 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
   const deleteMutation = useDeleteResource();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const changeStatus = async (status: ResourceStatus) => {
     setError("");
+    setNotice("");
     try {
       await statusMutation.mutateAsync({ id: resource.id, status });
+      setNotice(
+        status === "Published"
+          ? "Published successfully — your resource is now visible in the library."
+          : "Resource unpublished — it no longer appears in Browse.",
+      );
     } catch (statusError) {
       setError(statusError instanceof Error ? statusError.message : "The status could not change.");
     }
@@ -408,8 +415,21 @@ function OwnResourceRow({ resource }: { resource: Resource }) {
           {error}
         </p>
       ) : null}
+      {notice ? (
+        <p className="mt-3 text-xs font-medium text-primary" role="status">
+          {notice}
+        </p>
+      ) : null}
 
-      <p className="mt-2 text-xs text-muted-foreground">{resource.status === "Draft" ? "Only you can see this draft. Publish it when the details are ready." : resource.status === "Published" ? "Visible to other students in the library." : "Not visible in Browse. You can publish it again at any time."}</p>\n\n      <div className="mt-3 flex flex-wrap gap-2">
+      <p className="mt-2 text-xs text-muted-foreground">
+        {resource.status === "Draft"
+          ? "Only you can see this draft. Publish it when the details are ready."
+          : resource.status === "Published"
+            ? "Visible to other students in the library."
+            : "Not visible in Browse. You can publish it again at any time."}
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline">
           <Link to="/resource/$id" params={{ id: resource.id }}>
             <Eye className="size-3.5" />

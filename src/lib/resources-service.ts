@@ -25,7 +25,7 @@ const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu
 
 type DbResourceType = "notes" | "pyq" | "assignment" | "practical_material" | "youtube" | "other";
 
-type DbResourceStatus = "draft" | "pending_review" | "published" | "unpublished";
+export type DbResourceStatus = "draft" | "pending_review" | "published" | "unpublished";
 
 export const DB_RESOURCE_TYPES: Record<ResourceType, DbResourceType> = {
   Notes: "notes",
@@ -597,10 +597,26 @@ export interface NewResourceInput {
   semesterLabel?: string | null;
   subjectLabel?: string | null;
   unitLabel?: string | null;
+  /**
+   * When true the resource is created already published; when omitted or false
+   * it is created as a private draft. Defaults to a draft so a resource is never
+   * published unless the contributor explicitly asks for it.
+   */
+  publish?: boolean;
 }
 
 /**
- * Publishes a file-backed resource.
+ * The outcome of creating a resource: the new id and the status the database
+ * actually stored, so the UI can report the real result rather than assume one.
+ */
+export interface CreatedResource {
+  id: string;
+  status: DbResourceStatus | "";
+}
+
+/**
+ * Creates a file-backed resource as a private draft, or published when the
+ * contributor explicitly asked for immediate publication.
  *
  * The object is uploaded first (Storage keys on the owner id in the path), then
  * the row is inserted. If the insert fails the just-uploaded object is removed
@@ -610,7 +626,7 @@ export async function createUploadedResource(
   input: NewResourceInput,
   file: File,
   onProgress?: (percent: number) => void,
-): Promise<string> {
+): Promise<CreatedResource> {
   const validation = validateResourceFile(file);
   if (!validation.ok) {
     throw new Error(validation.message);
@@ -622,35 +638,39 @@ export async function createUploadedResource(
 
   await uploadObject(file, target, onProgress);
 
-  const { error } = await client.from("resources").insert({
-    id: resourceId,
-    owner_id: input.ownerId,
-    title: input.title,
-    description: input.description,
-    resource_type: input.resourceType,
-    status: "draft",
-    university_id: input.universityId,
-    college_id: input.collegeId,
-    course_id: input.courseId,
-    branch_id: input.branchId,
-    scheme_id: input.schemeId ?? null,
-    batch_id: input.batchId,
-    semester_id: input.semesterId,
-    subject_id: input.subjectId,
-    unit_id: input.unitId ?? null,
-    university_label: input.universityLabel ?? null,
-    college_label: input.collegeLabel ?? null,
-    course_label: input.courseLabel ?? null,
-    branch_label: input.branchLabel ?? null,
-    batch_label: input.batchLabel ?? null,
-    semester_label: input.semesterLabel ?? null,
-    subject_label: input.subjectLabel ?? null,
-    unit_label: input.unitLabel ?? null,
-    external_url: null,
-    storage_path: target.path,
-    mime_type: file.type,
-    size_bytes: file.size,
-  });
+  const { data, error } = await client
+    .from("resources")
+    .insert({
+      id: resourceId,
+      owner_id: input.ownerId,
+      title: input.title,
+      description: input.description,
+      resource_type: input.resourceType,
+      status: input.publish ? "published" : "draft",
+      university_id: input.universityId,
+      college_id: input.collegeId,
+      course_id: input.courseId,
+      branch_id: input.branchId,
+      scheme_id: input.schemeId ?? null,
+      batch_id: input.batchId,
+      semester_id: input.semesterId,
+      subject_id: input.subjectId,
+      unit_id: input.unitId ?? null,
+      university_label: input.universityLabel ?? null,
+      college_label: input.collegeLabel ?? null,
+      course_label: input.courseLabel ?? null,
+      branch_label: input.branchLabel ?? null,
+      batch_label: input.batchLabel ?? null,
+      semester_label: input.semesterLabel ?? null,
+      subject_label: input.subjectLabel ?? null,
+      unit_label: input.unitLabel ?? null,
+      external_url: null,
+      storage_path: target.path,
+      mime_type: file.type,
+      size_bytes: file.size,
+    })
+    .select("status")
+    .single();
 
   if (error) {
     // Roll back the upload so a failed insert cannot leave an orphaned object.
@@ -662,11 +682,13 @@ export async function createUploadedResource(
     throw new Error(readableError(error, "The file uploaded but its record could not be saved"));
   }
 
-  return resourceId;
+  const storedStatus = (data as unknown as { status: DbResourceStatus } | null)?.status
+    ?? (input.publish ? "published" : "draft");
+  return { id: resourceId, status: storedStatus };
 }
 
-/** Creates a link-only resource (validated HTTPS YouTube URL). */
-export async function createLinkedResource(input: NewResourceInput): Promise<string> {
+/** Creates a link-only resource (validated HTTPS YouTube URL) as a draft or, when asked, published. */
+export async function createLinkedResource(input: NewResourceInput): Promise<CreatedResource> {
   const url = (input.externalUrl ?? "").trim();
   const validation = validateExternalUrl(url);
   if (!validation.ok) {
@@ -681,7 +703,7 @@ export async function createLinkedResource(input: NewResourceInput): Promise<str
       title: input.title,
       description: input.description,
       resource_type: input.resourceType,
-      status: "draft",
+      status: input.publish ? "published" : "draft",
       university_id: input.universityId,
       college_id: input.collegeId,
       course_id: input.courseId,
@@ -704,14 +726,15 @@ export async function createLinkedResource(input: NewResourceInput): Promise<str
       mime_type: null,
       size_bytes: null,
     })
-    .select("id")
+    .select("id, status")
     .single();
 
   if (error) {
     throw new Error(readableError(error, "Could not save your resource"));
   }
 
-  return (data as unknown as { id: string }).id;
+  const row = data as unknown as { id: string; status: DbResourceStatus };
+  return { id: row.id, status: row.status };
 }
 
 /** Owner-only status change. Owners may publish their own uploads directly. */

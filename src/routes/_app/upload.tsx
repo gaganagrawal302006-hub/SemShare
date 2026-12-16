@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -30,7 +31,9 @@ import {
   MAX_RESOURCE_FILE_BYTES,
   validateExternalUrl,
   validateResourceFile,
+  type DbResourceStatus,
 } from "@/lib/resources-service";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/upload")({
   head: () => ({
@@ -62,12 +65,35 @@ function findMatchingOption(
     : undefined;
 }
 
+/**
+ * Honest post-submission feedback, driven by the status the database actually
+ * stored so the message never claims a publication that did not happen.
+ */
+function uploadResultFeedback(status: DbResourceStatus | ""): { title: string; body: string } {
+  if (status === "published") {
+    return {
+      title: "Published successfully",
+      body: "Your resource is now live in the library and visible to other students.",
+    };
+  }
+  if (status === "pending_review") {
+    return {
+      title: "Submitted for review",
+      body: "Your resource is queued for review and will appear in the library once it is approved.",
+    };
+  }
+  return {
+    title: "Saved as draft",
+    body: "Your file is saved as a draft only you can see. Publish it when you are ready for other students to find it.",
+  };
+}
+
 function UploadRoute() {
   return (
     <AccountPage
       eyebrow="Contribute"
       title="Upload a resource"
-      description="Add study material to SemShare. Files are uploaded to private storage and stay invisible to others until you publish them."
+      description="Add study material to SemShare. Save it as a private draft, or publish it to the library right away."
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
         <p className="text-xs text-muted-foreground">New here? Learn how drafts and publishing work before sharing.</p>
@@ -115,7 +141,10 @@ function UploadForm() {
   const [externalUrl, setExternalUrl] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [createdId, setCreatedId] = useState("");
+  const [created, setCreated] = useState<{ id: string; status: DbResourceStatus | "" } | null>(null);
+  // Sensible default: a resource is never published unless the contributor
+  // explicitly turns this on.
+  const [publishNow, setPublishNow] = useState(false);
 
   const isLink = type === LINK_TYPE;
   const uploading = createMutation.isPending;
@@ -185,7 +214,7 @@ function UploadForm() {
 
   const onFileChange = (nextFile: File | null) => {
     setError("");
-    setCreatedId("");
+    setCreated(null);
     if (!nextFile) {
       setFile(null);
       return;
@@ -202,7 +231,7 @@ function UploadForm() {
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    setCreatedId("");
+    setCreated(null);
 
     if (!user) {
       setError("Sign in again before uploading.");
@@ -230,12 +259,13 @@ function UploadForm() {
 
     setProgress(file ? 0 : null);
     try {
-      const id = await createMutation.mutateAsync({
+      const result = await createMutation.mutateAsync({
         input: {
           ownerId: user.id,
           title: trimmedTitle,
           description: description.trim(),
           resourceType: DB_RESOURCE_TYPES[type],
+          publish: publishNow,
           universityId: resolvedAcademic.universityId,
           collegeId: resolvedAcademic.collegeId,
           courseId: resolvedAcademic.courseId,
@@ -257,7 +287,8 @@ function UploadForm() {
         file: isLink ? null : file,
         onProgress: setProgress,
       });
-      setCreatedId(id);
+      setCreated({ id: result.id, status: result.status });
+      setPublishNow(false);
       setTitle("");
       setDescription("");
       setFile(null);
@@ -287,16 +318,15 @@ function UploadForm() {
           </Alert>
         ) : null}
 
-        {createdId ? (
+        {created ? (
           <Alert>
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            <AlertTitle>Upload complete</AlertTitle>
+            <AlertTitle>{uploadResultFeedback(created.status).title}</AlertTitle>
             <AlertDescription>
-              Your file is saved as a draft. Publish it when you are ready for other students to
-              find it.{" "}
+              {uploadResultFeedback(created.status).body}{" "}
               <Link
                 to="/resource/$id"
-                params={{ id: createdId }}
+                params={{ id: created.id }}
                 className="font-medium underline underline-offset-4"
               >
                 Open the resource
@@ -496,6 +526,68 @@ function UploadForm() {
           </div>
         </div>
 
+        <div className="space-y-3 border-t border-border pt-5">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Save as draft or publish now?</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Publishing makes the resource visible to every student in the library and in Browse. A
+              draft stays private to you until you publish it from your dashboard.
+            </p>
+          </div>
+
+          <RadioGroup
+            value={publishNow ? "publish" : "draft"}
+            onValueChange={(value) => {
+              setPublishNow(value === "publish");
+              setError("");
+            }}
+            disabled={uploading}
+            className="gap-3"
+          >
+            <label
+              htmlFor="visibility-draft"
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                !publishNow
+                  ? "border-primary/60 bg-primary/5"
+                  : "border-border hover:border-primary/30",
+                uploading && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <RadioGroupItem id="visibility-draft" value="draft" className="mt-0.5" />
+              <span className="space-y-0.5">
+                <span className="block text-sm font-medium text-foreground">Save as draft</span>
+                <span className="block text-xs leading-relaxed text-muted-foreground">
+                  Upload the resource privately. Only you can see it, and it will not appear in the
+                  public Browse library.
+                </span>
+              </span>
+            </label>
+
+            <label
+              htmlFor="visibility-publish"
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                publishNow
+                  ? "border-primary/60 bg-primary/5"
+                  : "border-border hover:border-primary/30",
+                uploading && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <RadioGroupItem id="visibility-publish" value="publish" className="mt-0.5" />
+              <span className="space-y-0.5">
+                <span className="block text-sm font-medium text-foreground">
+                  Publish immediately
+                </span>
+                <span className="block text-xs leading-relaxed text-muted-foreground">
+                  Make the resource visible in the library as soon as it finishes uploading. You can
+                  unpublish it at any time.
+                </span>
+              </span>
+            </label>
+          </RadioGroup>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
           <Button type="submit" disabled={uploading}>
             {uploading ? (
@@ -503,7 +595,7 @@ function UploadForm() {
             ) : (
               <Upload className="size-4" />
             )}
-            {uploading ? "Uploading…" : "Upload resource"}
+            {uploading ? "Uploading…" : publishNow ? "Publish resource" : "Save as draft"}
           </Button>
           <Button asChild variant="outline">
             <Link to="/dashboard">Go to dashboard</Link>
@@ -516,16 +608,16 @@ function UploadForm() {
           <h2 className="text-sm font-semibold text-foreground">What happens next</h2>
           <ol className="mt-3 space-y-3 text-sm text-muted-foreground">
             <li>
-              <span className="font-medium text-foreground">1. Upload.</span> The PDF goes to
-              private storage under your account.
+              <span className="font-medium text-foreground">1. Choose visibility.</span> Save as
+              draft to keep it private, or publish immediately to share it with everyone.
             </li>
             <li>
-              <span className="font-medium text-foreground">2. Draft.</span> The resource is saved
-              as a draft only you can see.
+              <span className="font-medium text-foreground">2. Upload.</span> The file goes to
+              private storage under your account; only short-lived signed links can reach it.
             </li>
             <li>
-              <span className="font-medium text-foreground">3. Publish.</span> Publishing makes it
-              visible in the library and to other students.
+              <span className="font-medium text-foreground">3. Manage it later.</span> Publish or
+              unpublish at any time from your dashboard.
             </li>
           </ol>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
