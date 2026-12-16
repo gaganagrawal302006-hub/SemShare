@@ -32,7 +32,7 @@ interface AuthPageProps {
  */
 export function AuthPage({ heading, intro, formTitle, formDescription, children }: AuthPageProps) {
   return (
-    <section className="border-b border-border bg-background">
+    <section className="auth-page border-b border-border bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
         <div className="lg:hidden">
           <BrandMark />
