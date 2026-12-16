@@ -358,13 +358,13 @@ function BrowsePage() {
             <Frown className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
             <h2 className="font-display mt-3 text-lg text-foreground">
               {publishedResources.length === 0
-                ? "No published resources yet"
-                : "No resources match"}
+                ? "No resources available yet"
+                : "No resources available for this selection"}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               {publishedResources.length === 0
-                ? "Nothing has been published to SemShare yet. Upload your first set of notes and it will appear here once published."
-                : "Nothing in the library matches yet. Try a different keyword or relax a filter, then reset everything to start again."}
+                ? "There are no published resources here yet. Be the first to share useful notes, papers or practical material."
+                : "No resources are available for these filters yet. Try another college, semester or keyword, or reset the filters."}
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {publishedResources.length === 0 ? (
