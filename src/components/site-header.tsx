@@ -69,6 +69,7 @@ export function SiteHeader() {
           >
             Leaderboard
           </Link>
+          <Link to="/guide" className={NAV_LINK_CLASS} activeProps={{ className: NAV_LINK_ACTIVE_CLASS }}>How to use</Link>
           <div className="hidden items-center gap-1 lg:flex">
             {SECTION_LINKS.map((item) => (
               <Link key={item.hash} to="/" hash={item.hash} className={NAV_LINK_CLASS}>
@@ -112,6 +113,11 @@ export function SiteHeader() {
                 <SheetClose asChild>
                   <Link to="/leaderboard" className={NAV_LINK_CLASS}>
                     Leaderboard
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link to="/guide" className={NAV_LINK_CLASS}>
+                    How to use SemShare
                   </Link>
                 </SheetClose>
                 {SECTION_LINKS.map((item) => (
