@@ -32,7 +32,7 @@ interface AuthPageProps {
  */
 export function AuthPage({ heading, intro, formTitle, formDescription, children }: AuthPageProps) {
   return (
-    <section className="border-b border-border bg-background">
+    <section className="auth-page border-b border-border bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
         <div className="lg:hidden">
           <BrandMark />
@@ -44,7 +44,7 @@ export function AuthPage({ heading, intro, formTitle, formDescription, children 
           <BrandPanel heading={heading} intro={intro} />
 
           <div className="w-full">
-            <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+            <div className="mx-auto w-full max-w-md auth-form-card rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
               <h2 className="font-display text-2xl text-foreground">{formTitle}</h2>
               {formDescription ? (
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -78,7 +78,7 @@ const SHOWCASE_CARDS: Array<{ type: ResourceType; subject: string; meta: string 
 /** Desktop-only brand panel with a restrained academic composition. */
 function BrandPanel({ heading, intro }: { heading: string; intro: string }) {
   return (
-    <aside className="relative hidden overflow-hidden rounded-2xl bg-brand-navy p-8 text-brand-navy-foreground lg:flex lg:flex-col lg:justify-between lg:p-10">
+    <aside className="auth-brand-panel relative hidden overflow-hidden rounded-2xl bg-brand-navy p-8 text-brand-navy-foreground lg:flex lg:flex-col lg:justify-between lg:p-10">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-brand-teal/20 blur-3xl"
