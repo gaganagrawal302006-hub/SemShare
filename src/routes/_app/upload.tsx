@@ -47,7 +47,20 @@ export const Route = createFileRoute("/_app/upload")({
 });
 
 const LINK_TYPE: ResourceType = "YouTube Video/Playlist";
-const NONE = "none";
+
+function normaliseOptionLabel(value: string): string {
+  return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
+function findMatchingOption(
+  options: AcademicOption[],
+  value: string,
+): AcademicOption | undefined {
+  const target = normaliseOptionLabel(value);
+  return target
+    ? options.find((option) => normaliseOptionLabel(option.label) === target)
+    : undefined;
+}
 
 function UploadRoute() {
   return (
@@ -90,9 +103,7 @@ function UploadForm() {
   const [resolvedAcademic, setResolvedAcademic] = useState<ResolvedAcademicPath>(
     EMPTY_RESOLVED_ACADEMIC,
   );
-  const [subjectId, setSubjectId] = useState("");
   const [subjectName, setSubjectName] = useState("");
-  const [unitId, setUnitId] = useState("");
   const [unitName, setUnitName] = useState("");
   const [subjects, setSubjects] = useState<AcademicOption[]>([]);
   const [units, setUnits] = useState<AcademicOption[]>([]);
@@ -104,6 +115,8 @@ function UploadForm() {
 
   const isLink = type === LINK_TYPE;
   const uploading = createMutation.isPending;
+  const matchedSubject = findMatchingOption(subjects, subjectName);
+  const matchedUnit = findMatchingOption(units, unitName);
 
   // Start from the academic path the student already saved on their profile.
   useEffect(() => {
@@ -152,19 +165,17 @@ function UploadForm() {
 
   useEffect(() => {
     let active = true;
-    if (!subjectId) {
+    if (!matchedSubject?.id) {
       setUnits([]);
       return;
     }
-    void fetchUnits(subjectId).then((rows) => {
-      if (active) {
-        setUnits(rows);
-      }
+    void fetchUnits(matchedSubject.id).then((rows) => {
+      if (active) setUnits(rows);
     });
     return () => {
       active = false;
     };
-  }, [subjectId]);
+  }, [matchedSubject?.id]);
 
   const profileIncomplete = Boolean(profile) && !profile?.academic.semester;
 
@@ -227,8 +238,8 @@ function UploadForm() {
           branchId: resolvedAcademic.branchId,
           batchId: resolvedAcademic.batchId,
           semesterId: resolvedAcademic.semesterId,
-          subjectId: subjectId || null,
-          unitId: unitId || null,
+          subjectId: matchedSubject?.id ?? null,
+          unitId: matchedUnit?.id ?? null,
           externalUrl: isLink ? externalUrl.trim() : null,
           universityLabel: academic.university.trim() || null,
           collegeLabel: academic.college.trim() || null,
@@ -247,9 +258,7 @@ function UploadForm() {
       setDescription("");
       setFile(null);
       setExternalUrl("");
-      setSubjectId("");
       setSubjectName("");
-      setUnitId("");
       setUnitName("");
     } catch (submitError) {
       setError(
@@ -412,11 +421,11 @@ function UploadForm() {
 
         <div className="space-y-3 border-t border-border pt-5">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">Academic context</h2>
+            <h2 className="text-sm font-semibold text-foreground">Where does this resource belong?</h2>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              This is what lets other students find the resource. It starts from your profile,
-              but you can change it for this upload. Choose the semester the material belongs to;
-              changing it here does not change your profile's current semester.
+              Set the academic details of the material itself. They start from your profile, but
+              you can change them for this upload. You can upload material for any semester,
+              including junior semesters; this will not change your profile's current semester.
             </p>
           </div>
 
@@ -424,108 +433,61 @@ function UploadForm() {
             value={academic}
             onChange={(next) => {
               setAcademic(next);
-              setSubjectId("");
               setSubjectName("");
-              setUnitId("");
               setUnitName("");
             }}
-            semesterLabel="Resource semester"
+            semesterLabel="Semester this resource belongs to"
             disabled={uploading}
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="upload-subject">Subject</Label>
-              <Select
-                value={subjectId || NONE}
-                onValueChange={(value) => {
-                  const nextId = value === NONE ? "" : value;
-                  const selected = subjects.find((option) => option.id === nextId);
-                  setSubjectId(nextId);
-                  setSubjectName(selected?.label ?? "");
-                  setUnitId("");
-                  setUnitName("");
-                }}
-                disabled={uploading || !resolvedAcademic.branchId || !resolvedAcademic.semesterId}
-              >
-                <SelectTrigger id="upload-subject" className="h-9 w-full">
-                  <SelectValue placeholder="Choose a listed subject, or type it below" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>Type a subject manually</SelectItem>
-                  {subjects.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="upload-subject-name">Subject name</Label>
               <Input
                 id="upload-subject-name"
+                list="upload-subject-suggestions"
                 value={subjectName}
                 onChange={(event) => {
-                  const nextName = event.target.value;
-                  setSubjectName(nextName);
-                  if (subjectId && subjects.find((option) => option.id === subjectId)?.label !== nextName) {
-                    setSubjectId("");
-                  }
-                  setUnitId("");
+                  setSubjectName(event.target.value);
                   setUnitName("");
                 }}
-                placeholder="Enter the subject name"
+                placeholder="Type the subject name"
                 maxLength={160}
                 required
                 disabled={uploading}
+                autoComplete="off"
               />
-              {resolvedAcademic.branchId && resolvedAcademic.semesterId && subjects.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  No subjects are in the catalogue yet for this branch and semester. Type the subject name above.
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Required. You can select a listed subject or type a custom one.
-                </p>
-              )}
+              <datalist id="upload-subject-suggestions">
+                {subjects.map((option) => (
+                  <option key={option.id} value={option.label} />
+                ))}
+              </datalist>
+              <p className="text-xs text-muted-foreground">
+                Type any subject name directly. Suggestions appear when catalogue subjects exist,
+                but choosing a suggestion is optional.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="upload-unit">Unit (optional)</Label>
-              <Select
-                value={unitId || NONE}
-                onValueChange={(value) => {
-                  const nextId = value === NONE ? "" : value;
-                  const selected = units.find((option) => option.id === nextId);
-                  setUnitId(nextId);
-                  setUnitName(selected?.label ?? "");
-                }}
-                disabled={uploading || !subjectId}
-              >
-                <SelectTrigger id="upload-unit" className="h-9 w-full">
-                  <SelectValue placeholder="Choose a listed unit, or type it below" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>Type a unit manually / leave blank</SelectItem>
-                  {units.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="upload-unit-name">Unit / chapter (optional)</Label>
               <Input
                 id="upload-unit-name"
+                list="upload-unit-suggestions"
                 value={unitName}
-                onChange={(event) => {
-                  const nextName = event.target.value;
-                  setUnitName(nextName);
-                  if (unitId && units.find((option) => option.id === unitId)?.label !== nextName) {
-                    setUnitId("");
-                  }
-                }}
-                placeholder="e.g. Unit 3 — Trees"
+                onChange={(event) => setUnitName(event.target.value)}
+                placeholder="Type a unit or chapter name"
                 maxLength={160}
                 disabled={uploading}
+                autoComplete="off"
               />
+              <datalist id="upload-unit-suggestions">
+                {units.map((option) => (
+                  <option key={option.id} value={option.label} />
+                ))}
+              </datalist>
+              <p className="text-xs text-muted-foreground">
+                Optional. You can type a custom unit or chapter, even when it is not listed.
+              </p>
             </div>
           </div>
         </div>
