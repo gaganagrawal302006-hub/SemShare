@@ -9,7 +9,7 @@ interface SemShareLogoProps {
 }
 
 /**
- * The SemShare brand mark: a rounded tile carrying an indigo-to-teal gradient
+ * The SemShare brand mark: a rounded tile carrying an forest-to-brass gradient
  * with a white graduation-cap / stacked-pages glyph. Pure inline SVG — no
  * external asset or network fetch — so it stays crisp from favicon scale up to
  * the header.
@@ -30,8 +30,8 @@ export function SemShareLogo({ className, size = 32 }: SemShareLogoProps) {
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4f46e5" />
-          <stop offset="100%" stopColor="#0f9d91" />
+          <stop offset="0%" stopColor="#234b3b" />
+          <stop offset="100%" stopColor="#c9a86f" />
         </linearGradient>
       </defs>
       <rect width="24" height="24" rx="6" fill={`url(#${gradientId})`} />
