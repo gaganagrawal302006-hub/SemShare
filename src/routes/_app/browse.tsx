@@ -101,36 +101,21 @@ function BrowsePage() {
   };
 
   const updateAcademicField = (field: AcademicFilterField, value: string) => {
-    const patch: Partial<BrowseSearch> = { [field]: value };
-
-    // Changing a level clears the more specific levels below it so the
-    // selection always stays valid for the remaining options.
-    let reachedField = false;
-    for (const current of ACADEMIC_FILTER_FIELDS) {
-      if (current === field) {
-        reachedField = true;
-        continue;
-      }
-      if (reachedField) {
-        patch[current] = "";
-      }
-    }
-
-    updateSearch(patch);
+    // Keep every other selection intact so students can combine filters in
+    // any order (for example, college first and university afterwards).
+    updateSearch({ [field]: value });
   };
 
   const resetAll = () => updateSearch(DEFAULT_BROWSE_SEARCH);
 
   const academicOptions = useMemo(() => {
     const options = {} as Record<AcademicFilterField, string[]>;
-    let pool = publishedResources;
 
+    // Build each dropdown from resources matching all the OTHER active filters.
+    // This keeps the choices useful without forcing a fixed selection order.
     for (const field of ACADEMIC_FILTER_FIELDS) {
+      const pool = filterResources(publishedResources, { ...search, [field]: "" });
       options[field] = distinctValues(pool, field);
-      const selected = search[field];
-      if (selected) {
-        pool = pool.filter((resource) => resource[field] === selected);
-      }
     }
 
     return options;
@@ -219,6 +204,9 @@ function BrowsePage() {
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-foreground">Filters</h2>
+            <span className="text-xs text-muted-foreground">
+              Combine category, university, college and academic filters
+            </span>
             {activeFilters.length > 0 ? (
               <Button variant="ghost" size="sm" className="ml-auto h-8 text-xs" onClick={resetAll}>
                 <RotateCcw className="size-3.5" />
@@ -257,9 +245,9 @@ function BrowsePage() {
             {ACADEMIC_FILTER_FIELDS.map((field) => {
               const options = academicOptions[field];
               const selected = search[field];
-              // Show a level only when it can actually narrow the list, or when a
-              // value is already selected so it can be changed or cleared.
-              if (options.length < 2 && !selected) {
+              // Keep a filter visible even when the library currently has only
+              // one available value for it; it can still be useful to students.
+              if (options.length === 0 && !selected) {
                 return null;
               }
 
