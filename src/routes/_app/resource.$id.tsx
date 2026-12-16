@@ -19,6 +19,7 @@ import { useState } from "react";
 
 import { RequireAuth } from "@/components/require-auth";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
+import { ResourceVoteButton } from "@/components/resource-vote-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -384,6 +385,8 @@ function ResourceDetail({ resource }: { resource: Resource }) {
                 </>
               )}
             </div>
+
+            <ResourceVoteButton resourceId={resource.id} ownerId={resource.ownerId} />
 
             <div className="rounded-xl border bg-card p-5 shadow-sm">
               <div className="flex items-center gap-2">
