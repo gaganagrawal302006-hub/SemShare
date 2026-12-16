@@ -77,38 +77,40 @@ function SignupPage() {
 
     const trimmedName = displayName.trim();
 
-    const { data, error: signUpError } = await client.auth.signUp({
-      email: trimmedEmail,
-      password,
-      options: {
-        ...(trimmedName ? { data: { display_name: trimmedName } } : {}),
-        emailRedirectTo: `${window.location.origin}/login`,
-      },
-    });
+    try {
+      const { data, error: signUpError } = await client.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: {
+          ...(trimmedName ? { data: { display_name: trimmedName } } : {}),
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
+      });
 
-    if (signUpError) {
-      setError(describeAuthError(signUpError));
+      if (signUpError) {
+        setError(describeAuthError(signUpError));
+        return;
+      }
+
+      // With email confirmation on, Supabase returns a user with no identities
+      // for an address that is already registered. Surface that honestly.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setError("An account with this email already exists. Try signing in instead.");
+        return;
+      }
+
+      if (data.session) {
+        router.history.push("/profile");
+        return;
+      }
+
+      setAwaitingConfirmation(true);
+    } catch (requestError) {
+      console.error("[SemShare] Signup request failed.", requestError);
+      setError("We couldn't reach the sign-up service. Check your connection and try again.");
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    // With email confirmation on, Supabase returns a user with no identities
-    // for an address that is already registered. Surface that instead of a
-    // misleading "check your email".
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      setError("An account with this email already exists. Try signing in instead.");
-      setSubmitting(false);
-      return;
-    }
-
-    if (data.session) {
-      router.history.push("/profile");
-      setSubmitting(false);
-      return;
-    }
-
-    setAwaitingConfirmation(true);
-    setSubmitting(false);
   };
 
   return (
