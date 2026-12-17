@@ -253,6 +253,7 @@ function mapResourceRow(
     sizeBytes: toNumber(row.size_bytes),
     hasFile: storagePath.length > 0,
     externalUrl: row.external_url ?? "",
+    helpfulVotes: 0,
     university: row.university_label ?? namedValue(row.universities),
     college: row.college_label ?? namedValue(row.colleges),
     course: row.course_label ?? namedValue(row.courses),
@@ -383,7 +384,28 @@ export async function fetchPublishedResources(viewerId: string | null = null): P
     throw new Error(readableError(error, "Could not load the resource library"));
   }
 
-  return mapRows((data as unknown as ResourceRow[] | null) ?? [], viewerId);
+  const resources = await mapRows((data as unknown as ResourceRow[] | null) ?? [], viewerId);
+
+  // The Edge Function returns aggregate helpful-vote counts only. Voter identities remain private.
+  try {
+    const { data: popularity, error: popularityError } = await client.functions.invoke(
+      "resource-voting",
+      { body: { action: "resource-popularity" } },
+    );
+    if (popularityError) throw popularityError;
+    const counts = popularity?.counts as Record<string, unknown> | undefined;
+    if (counts) {
+      return resources.map((resource) => {
+        const count = Number(counts[resource.id] ?? 0);
+        return { ...resource, helpfulVotes: Number.isFinite(count) ? Math.max(0, count) : 0 };
+      });
+    }
+  } catch (error) {
+    // Keep the library usable if popularity metrics are temporarily unavailable.
+    console.warn("Could not load resource popularity counts.", error);
+  }
+
+  return resources;
 }
 
 /**

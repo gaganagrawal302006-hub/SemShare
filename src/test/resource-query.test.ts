@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Resource } from "@/lib/resource-data";
 import {
   DEFAULT_BROWSE_SEARCH,
+  distinctValues,
   type BrowseSearch,
   filterResources,
   getPublishedResourceById,
@@ -31,6 +32,7 @@ function makeResource(overrides: Partial<Resource> & Pick<Resource, "id">): Reso
     ownerAvatarUrl: null,
     isMine: false,
     version: 1,
+    helpfulVotes: 0,
     storagePath: "",
     fileName: "",
     mimeType: "",
@@ -136,9 +138,43 @@ describe("resource query", () => {
     ]);
   });
 
-  it("sorts by newest update, oldest update and title", () => {
+  it("sorts by newest update, oldest update, title and helpful-vote popularity", () => {
     expect(sortResources(PUBLISHED, "latest")[0]?.id).toBe("resource-1");
     expect(sortResources(PUBLISHED, "oldest")[0]?.id).toBe("resource-8");
     expect(sortResources(PUBLISHED, "title")[0]?.id).toBe("resource-1");
+
+    const popularityResources = [
+      { ...PUBLISHED[0], helpfulVotes: 2 },
+      { ...PUBLISHED[1], helpfulVotes: 7 },
+      { ...PUBLISHED[2], helpfulVotes: 7, updatedAt: "2024-12-01T00:00:00.000Z" },
+    ];
+    expect(sortResources(popularityResources, "popular").map((resource) => resource.id)).toEqual([
+      "resource-6",
+      "resource-2",
+      "resource-1",
+    ]);
+  });
+
+  it("shows each academic filter value once and matches case/spacing variants", () => {
+    const subjectResources = [
+      makeResource({ id: "subject-1", subject: "Data Structure" }),
+      makeResource({ id: "subject-2", subject: " data structure " }),
+      makeResource({ id: "subject-3", subject: "DATA STRUCTURE" }),
+      makeResource({ id: "subject-4", subject: "Digital System" }),
+    ];
+
+    expect(distinctValues(subjectResources, "subject")).toEqual([
+      "Data Structure",
+      "Digital System",
+    ]);
+    const filtered = filterResources(subjectResources, {
+      ...DEFAULT_BROWSE_SEARCH,
+      subject: "Data Structure",
+    });
+    expect(filtered.map((resource) => resource.id)).toEqual([
+      "subject-1",
+      "subject-2",
+      "subject-3",
+    ]);
   });
 });

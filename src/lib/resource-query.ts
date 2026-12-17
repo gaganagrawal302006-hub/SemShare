@@ -5,7 +5,7 @@ import {
   type ResourceType,
 } from "./resource-data";
 
-export type SortKey = "latest" | "oldest" | "title";
+export type SortKey = "latest" | "oldest" | "title" | "popular";
 
 export type ResourceFilter = "All" | ResourceType;
 
@@ -34,7 +34,7 @@ export interface BrowseSearch {
   unit: string;
 }
 
-export const SORT_KEYS: SortKey[] = ["latest", "oldest", "title"];
+export const SORT_KEYS: SortKey[] = ["latest", "oldest", "title", "popular"];
 
 export const DEFAULT_BROWSE_SEARCH: BrowseSearch = {
   q: "",
@@ -53,7 +53,7 @@ function toTrimmedString(value: unknown): string {
 }
 
 function toSortKey(value: unknown): SortKey {
-  return value === "latest" || value === "oldest" || value === "title"
+  return value === "latest" || value === "oldest" || value === "title" || value === "popular"
     ? value
     : DEFAULT_BROWSE_SEARCH.sort;
 }
@@ -118,6 +118,13 @@ export function sortResources(resources: Resource[], sort: SortKey): Resource[] 
   };
 
   return [...resources].sort((a, b) => {
+    if (sort === "popular") {
+      return (
+        b.helpfulVotes - a.helpfulVotes ||
+        toTime(b.updatedAt) - toTime(a.updatedAt) ||
+        a.title.localeCompare(b.title)
+      );
+    }
     if (sort === "title") {
       return a.title.localeCompare(b.title);
     }
@@ -130,14 +137,19 @@ export function sortResources(resources: Resource[], sort: SortKey): Resource[] 
 
 /** Distinct values for one academic level, used to build the filter dropdowns. */
 export function distinctValues(resources: Resource[], field: AcademicFilterField): string[] {
-  const seen = new Set<string>();
+  const unique = new Map<string, string>();
   for (const resource of resources) {
-    const value = resource[field];
-    if (value) {
-      seen.add(value);
+    const value = resource[field].trim();
+    const key = value.toLocaleLowerCase().replace(/\s+/g, " ");
+    if (value && !unique.has(key)) {
+      unique.set(key, value);
     }
   }
-  return [...seen].sort((a, b) => a.localeCompare(b));
+  return [...unique.values()].sort((a, b) => a.localeCompare(b));
+}
+
+function normalizeAcademicValue(value: string): string {
+  return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
 }
 
 /** Applies the search text, resource-type filter and academic filters. */
@@ -149,7 +161,7 @@ export function filterResources(resources: Resource[], search: BrowseSearch): Re
 
     for (const field of ACADEMIC_FILTER_FIELDS) {
       const selected = search[field];
-      if (selected && resource[field] !== selected) {
+      if (selected && normalizeAcademicValue(resource[field]) !== normalizeAcademicValue(selected)) {
         return false;
       }
     }

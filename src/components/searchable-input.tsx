@@ -32,7 +32,12 @@ export function SearchableInput({
 
   const filtered = React.useMemo(() => {
     const query = value.trim().toLocaleLowerCase();
-    const unique = [...new Set(options.filter(Boolean))];
+    const unique = [...new Map(
+      options
+        .map((option) => option.trim())
+        .filter(Boolean)
+        .map((option) => [option.toLocaleLowerCase().replace(/\s+/g, " "), option]),
+    ).values()];
     return (query
       ? unique.filter((option) => option.toLocaleLowerCase().includes(query))
       : unique

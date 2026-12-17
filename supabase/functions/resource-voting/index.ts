@@ -137,6 +137,30 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "resource-popularity") {
+      // Return aggregate counts only; voter identities are never exposed to clients.
+      const [publishedResources, votes] = await Promise.all([
+        fetchAllRows((from, to) =>
+          admin
+            .from("resources")
+            .select("id")
+            .eq("status", "published")
+            .range(from, to),
+        ),
+        fetchAllRows((from, to) =>
+          admin.from("resource_votes").select("resource_id").range(from, to),
+        ),
+      ]);
+
+      const publishedIds = new Set((publishedResources as any[]).map((resource) => resource.id));
+      const counts: Record<string, number> = {};
+      for (const vote of votes as any[]) {
+        if (!publishedIds.has(vote.resource_id)) continue;
+        counts[vote.resource_id] = (counts[vote.resource_id] ?? 0) + 1;
+      }
+      return json({ counts });
+    }
+
     if (action === "leaderboards") {
       const { data: viewer, error: viewerError } = await admin
         .from("profiles")

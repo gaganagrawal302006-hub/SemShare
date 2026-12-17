@@ -76,6 +76,7 @@ const SORT_LABELS: Record<SortKey, string> = {
   latest: "Recently updated",
   oldest: "Oldest first",
   title: "Title (A–Z)",
+  popular: "Most popular",
 };
 
 function BrowsePage() {
@@ -124,14 +125,17 @@ function BrowsePage() {
   );
 
   const searchSuggestions = useMemo(() => {
-    const values = new Set<string>();
+    const values = new Map<string, string>();
     for (const resource of searchSuggestionResources) {
       for (const value of [resource.title, resource.subject, resource.unit, ...resource.tags]) {
         const trimmed = value?.trim();
-        if (trimmed) values.add(trimmed);
+        if (trimmed) {
+          const key = trimmed.toLocaleLowerCase().replace(/\s+/g, " ");
+          if (!values.has(key)) values.set(key, trimmed);
+        }
       }
     }
-    return [...values].sort((a, b) => a.localeCompare(b)).slice(0, 100);
+    return [...values.values()].sort((a, b) => a.localeCompare(b)).slice(0, 100);
   }, [searchSuggestionResources]);
 
   const results = useMemo(

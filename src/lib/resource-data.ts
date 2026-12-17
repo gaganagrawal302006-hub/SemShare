@@ -37,6 +37,7 @@ export interface Resource {
   /** True when the resource has a private file attached. */
   hasFile: boolean;
   externalUrl: string;
+  helpfulVotes: number;
   university: string;
   college: string;
   course: string;
