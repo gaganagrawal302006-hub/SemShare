@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, BookOpen, FileUp, Info, Loader2, Upload } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
 import { SearchableInput } from "@/components/searchable-input";
+import { SearchableTextarea } from "@/components/searchable-textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,7 +27,7 @@ import {
 } from "@/lib/academic-service";
 import { useAuth } from "@/lib/auth-context";
 import { formatFileSize, RESOURCE_TYPES, type ResourceType } from "@/lib/resource-data";
-import { useCreateResource } from "@/lib/resource-queries";
+import { useCreateResource, usePublishedResources } from "@/lib/resource-queries";
 import {
   DB_RESOURCE_TYPES,
   MAX_RESOURCE_FILE_BYTES,
@@ -125,6 +126,17 @@ const EMPTY_RESOLVED_ACADEMIC: ResolvedAcademicPath = {
 function UploadForm() {
   const { user, profile } = useAuth();
   const createMutation = useCreateResource();
+  const { resources: publishedResources } = usePublishedResources(user?.id ?? null);
+
+  // Reuse real published library content for helpful, optional upload suggestions.
+  const titleSuggestions = useMemo(
+    () => [...new Set(publishedResources.map((resource) => resource.title.trim()).filter(Boolean))].slice(0, 100),
+    [publishedResources],
+  );
+  const descriptionSuggestions = useMemo(
+    () => [...new Set(publishedResources.map((resource) => resource.description.trim()).filter(Boolean))].slice(0, 60),
+    [publishedResources],
+  );
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -361,28 +373,32 @@ function UploadForm() {
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="upload-title">Title</Label>
-            <Input
+            <SearchableInput
               id="upload-title"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              options={titleSuggestions}
+              onValueChange={setTitle}
               placeholder="e.g. Data structures — unit 3 revision notes"
               maxLength={200}
               required
               disabled={uploading}
+              autoComplete="off"
             />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="upload-description">Description</Label>
-            <textarea
+            <SearchableTextarea
               id="upload-description"
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              options={descriptionSuggestions}
+              onValueChange={setDescription}
               rows={3}
               maxLength={2000}
               placeholder="What does this cover, and who is it for?"
               disabled={uploading}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              autoComplete="off"
+              className="min-h-[84px]"
             />
           </div>
 
