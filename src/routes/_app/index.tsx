@@ -6,6 +6,7 @@ import {
   Search,
   ShieldCheck,
   ThumbsUp,
+  Upload,
   Trophy,
   Users,
 } from "lucide-react";
@@ -159,8 +160,20 @@ function HomePage() {
               your syllabus — organised by college, branch, semester and subject.
             </p>
 
+            <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+              <Button asChild variant="destructive" size="lg" className="h-11 px-6">
+                <Link to="/upload">
+                  <Upload className="size-4" aria-hidden="true" />
+                  Upload a resource
+                </Link>
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                Have notes, papers or assignments? Share them with your college.
+              </p>
+            </div>
+
             <form
-              className="home-v2__search mt-8 flex flex-col gap-2 sm:flex-row"
+              className="home-v2__search mt-4 flex flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
                 goToBrowse({ ...DEFAULT_BROWSE_SEARCH, q: query.trim() });
