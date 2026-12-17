@@ -525,6 +525,7 @@ function uploadObject(
   file: File,
   target: UploadTarget,
   onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!SUPABASE_URL || !SUPABASE_PUBLIC_KEY) {
@@ -536,6 +537,11 @@ function uploadObject(
       target.path,
     )}`;
     const request = new XMLHttpRequest();
+    if (signal?.aborted) {
+      reject(new DOMException("Upload cancelled by the user.", "AbortError"));
+      return;
+    }
+    signal?.addEventListener("abort", () => request.abort(), { once: true });
     request.open("POST", endpoint, true);
     request.setRequestHeader("authorization", `Bearer ${target.accessToken}`);
     request.setRequestHeader("apikey", SUPABASE_PUBLIC_KEY);
@@ -568,6 +574,8 @@ function uploadObject(
     };
     request.onerror = () =>
       reject(new Error("Upload failed — check your connection and try again."));
+    request.onabort = () =>
+      reject(new DOMException("Upload cancelled by the user.", "AbortError"));
     request.ontimeout = () => reject(new Error("Upload timed out. Try again."));
 
     request.send(file);
@@ -626,6 +634,7 @@ export async function createUploadedResource(
   input: NewResourceInput,
   file: File,
   onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<CreatedResource> {
   const validation = validateResourceFile(file);
   if (!validation.ok) {
@@ -636,8 +645,24 @@ export async function createUploadedResource(
   const resourceId = crypto.randomUUID();
   const target = await prepareUpload(input.ownerId, resourceId, file);
 
-  await uploadObject(file, target, onProgress);
+  try {
+    await uploadObject(file, target, onProgress, signal);
+  } catch (uploadError) {
+    if (signal?.aborted) {
+      // Best-effort cleanup in case Storage received the object just before abort.
+      try {
+        await client.storage.from(RESOURCE_FILE_BUCKET).remove([target.path]);
+      } catch {
+        // The upload was cancelled; there is no resource row to publish or save.
+      }
+      throw new DOMException("Upload cancelled by the user.", "AbortError");
+    }
+    throw uploadError;
+  }
 
+  // Cancellation is supported during the file transfer. Once the transfer is
+  // complete, finish the database insert atomically rather than risk an
+  // ambiguous cancellation after the resource row has been created.
   const { data, error } = await client
     .from("resources")
     .insert({
