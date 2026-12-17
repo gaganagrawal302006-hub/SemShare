@@ -102,14 +102,15 @@ export interface CreateResourceVariables {
   input: NewResourceInput;
   file?: File | null;
   onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
 }
 
 /** Creates a resource, uploading the file first when one is supplied. */
 export function useCreateResource() {
   const invalidate = useInvalidateResources();
   return useMutation({
-    mutationFn: ({ input, file, onProgress }: CreateResourceVariables) =>
-      file ? createUploadedResource(input, file, onProgress) : createLinkedResource(input),
+    mutationFn: ({ input, file, onProgress, signal }: CreateResourceVariables) =>
+      file ? createUploadedResource(input, file, onProgress, signal) : createLinkedResource(input),
     onSuccess: () => {
       void invalidate();
     },
