@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, BookOpen, FileUp, Info, Loader2, Upload } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { AccountPage } from "@/components/account-page";
 import { AcademicPathSelects, type AcademicSelection } from "@/components/academic-path-selects";
@@ -154,6 +154,9 @@ function UploadForm() {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<{ id: string; status: DbResourceStatus | "" } | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [uploadCancelled, setUploadCancelled] = useState(false);
+  const uploadAbortController = useRef<AbortController | null>(null);
   // Which button started the in-flight upload, only so the right button can show
   // its spinner. The publish decision itself comes from the submit event, never
   // from this state.
@@ -245,6 +248,7 @@ function UploadForm() {
     event.preventDefault();
     setError("");
     setCreated(null);
+    setUploadCancelled(false);
 
     // Read the chosen visibility from the submit event's submitter rather than
     // from React state, which would still hold its previous value when this
@@ -277,6 +281,8 @@ function UploadForm() {
       return;
     }
 
+    const abortController = new AbortController();
+    uploadAbortController.current = abortController;
     setProgress(file ? 0 : null);
     try {
       const result = await createMutation.mutateAsync({
@@ -306,6 +312,7 @@ function UploadForm() {
         },
         file: isLink ? null : file,
         onProgress: setProgress,
+        signal: abortController.signal,
       });
       setCreated({ id: result.id, status: result.status });
       setTitle("");
@@ -315,10 +322,16 @@ function UploadForm() {
       setSubjectName("");
       setUnitName("");
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : "The upload could not be completed.",
-      );
+      if (submitError instanceof DOMException && submitError.name === "AbortError") {
+        setUploadCancelled(true);
+      } else {
+        setError(
+          submitError instanceof Error ? submitError.message : "The upload could not be completed.",
+        );
+      }
     } finally {
+      uploadAbortController.current = null;
+      setConfirmCancel(false);
       setProgress(null);
       setPendingVisibility(null);
     }
@@ -353,6 +366,46 @@ function UploadForm() {
                   <Link to="/resource/$id" params={{ id: created.id }}>Open resource</Link>
                 </Button>
               ) : null}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={uploadCancelled} onOpenChange={setUploadCancelled}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Upload cancelled</DialogTitle>
+              <DialogDescription>
+                Your upload was cancelled. No resource was saved or published.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" onClick={() => setUploadCancelled(false)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Cancel this upload?</DialogTitle>
+              <DialogDescription>
+                The file upload will stop. Your resource will not be saved as a draft or published.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setConfirmCancel(false)}>
+                Continue uploading
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  setConfirmCancel(false);
+                  uploadAbortController.current?.abort();
+                }}
+              >
+                Yes, cancel upload
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -414,6 +467,11 @@ function UploadForm() {
                 </>
               )}
             </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setConfirmCancel(true)}>
+                Close
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 
