@@ -13,20 +13,20 @@ const SECTION_LINKS = [
 ] as const;
 
 const FOOTER_LINK_CLASS =
-  "inline-flex w-fit rounded-sm text-sm text-slate-300 transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950";
+  "inline-flex w-fit rounded-sm text-sm text-[color:var(--brand-navy-foreground)] transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy";
 
-const FOOTER_HEADING_CLASS = "text-xs font-semibold uppercase tracking-wide text-slate-400";
+const FOOTER_HEADING_CLASS = "text-xs font-semibold uppercase tracking-wide text-[color:var(--brand-navy-foreground)]/65";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer bg-slate-950 text-slate-300">
+    <footer className="site-footer bg-brand-navy text-[color:var(--brand-navy-foreground)]">
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="max-w-sm sm:col-span-2 lg:col-span-1">
             <SiteBrand withTagline className="text-white" />
-            <p className="mt-4 text-sm leading-relaxed text-slate-400">
+            <p className="mt-4 text-sm leading-relaxed text-[color:var(--brand-navy-foreground)]/65">
               SemShare is a curriculum-aware study-material library. Browse and contribute notes,
               previous-year papers, assignments and practical material — filed by university,
               college, branch, semester and subject.
@@ -54,7 +54,7 @@ export function SiteFooter() {
           <AccountFooterLinks />
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-2 border-t border-white/15 pt-6 text-xs text-[color:var(--brand-navy-foreground)]/65 sm:flex-row sm:items-center sm:justify-between">
           <p>© {CURRENT_YEAR} SemShare</p>
           <p>Built for students, by students.</p>
         </div>
