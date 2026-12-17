@@ -15,20 +15,26 @@ Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
 connected, `send_message` asks Lovable to do it; otherwise ask the user to
 use the editor.
 
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `get_connector_setup_url` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
+- **Generated files.** Do not edit files whose headers say they are automatically
+  generated, including `src/routeTree.gen.ts`.
+- **Secrets.** Never commit `.env` files, service-role keys, access tokens, or
+  other secrets. Browser-exposed `VITE_*` variables must contain public values only.
+- **Database.** SQL changes are versioned in `db/`. Review migrations, RLS,
+  storage policies and any required deployment order before changing them.
+- **Authentication and storage.** Preserve Supabase authentication, ownership
+  checks, and least-privilege policies when changing resource or profile flows.
 <!-- LOVABLE:END -->
 
-## Resource prototype
-- Keep resource workflows frontend-only with mock in-memory state until real storage and permissions are requested; this follows the prototype scope.
-- Keep resource types, academic taxonomy options, and demo fixtures in `src/lib/resource-data.ts`; this separates resource data from route UI.
+## Application conventions
+
+- Resource workflows use the Supabase-backed services in `src/lib/resources-service.ts`
+  and React Query hooks in `src/lib/resource-queries.ts`. Do not replace these with
+  mock in-memory state.
+- Keep shared resource types and view-model helpers in `src/lib/resource-data.ts`.
+- Keep browse filtering and sorting helpers in `src/lib/resource-query.ts`.
+- Keep route files under `src/routes/`; regenerate `src/routeTree.gen.ts` through
+  the TanStack Router/Vite build rather than editing it manually.
+- The primary production target is Vercel and uses Nitro. Cloudflare is an
+  optional separate build target selected with `--mode cloudflare`.
+- Before pushing changes, inspect the diff, run lint/tests/build, and never
+  force-push or overwrite another branch's work.
