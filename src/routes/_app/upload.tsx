@@ -357,6 +357,66 @@ function UploadForm() {
           </DialogContent>
         </Dialog>
 
+        <Dialog open={uploading}>
+          <DialogContent
+            className="sm:max-w-md"
+            onEscapeKeyDown={(event) => event.preventDefault()}
+            onInteractOutside={(event) => event.preventDefault()}
+          >
+            <DialogHeader className="items-center text-center">
+              <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Loader2 className="size-6 animate-spin" aria-hidden="true" />
+              </div>
+              <DialogTitle>
+                {pendingVisibility === "publish" ? "Publishing your resource" : "Saving your draft"}
+              </DialogTitle>
+              <DialogDescription>
+                {pendingVisibility === "publish"
+                  ? "Your resource is being uploaded and published to the library."
+                  : "Your resource is being uploaded and saved privately as a draft."}
+                {" "}Please keep this window open until the process finishes.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3 py-2">
+              {progress !== null ? (
+                <>
+                  <p className="text-center font-display text-4xl font-semibold tabular-nums text-foreground">
+                    {progress}%
+                  </p>
+                  <div
+                    className="h-2.5 overflow-hidden rounded-full bg-muted"
+                    role="progressbar"
+                    aria-label="File upload progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress}
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-200"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                  <p className="text-center text-sm text-muted-foreground" role="status" aria-live="polite">
+                    {progress < 100
+                      ? "Uploading your PDF…"
+                      : "File uploaded. Saving the resource details…"}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+                  </div>
+                  <p className="text-center text-sm text-muted-foreground" role="status" aria-live="polite">
+                    Saving your resource details…
+                  </p>
+                </>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+
         {profileIncomplete ? (
           <Alert>
             <Info className="size-4" aria-hidden="true" />
@@ -464,20 +524,6 @@ function UploadForm() {
             )}
           </div>
         )}
-
-        {progress !== null ? (
-          <div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-200"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <p className="mt-1.5 text-xs text-muted-foreground" role="status" aria-live="polite">
-              {progress < 100 ? `Uploading… ${progress}%` : "Upload finished — saving the record…"}
-            </p>
-          </div>
-        ) : null}
 
         <div className="space-y-3 border-t border-border pt-5">
           <div>
